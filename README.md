@@ -1,32 +1,32 @@
 # baguette-SpecDec
 
-Décodage spéculatif pour [Baguette](https://github.com/HENK0O/baguette), avec une interface locale pour comparer le débit, la latence et les textes générés.
+Speculative decoding for [Baguette](https://github.com/HENK0O/baguette), with a local web interface for comparing throughput, latency, and generated text.
 
-Le modèle vérifie plusieurs propositions ensemble pour réduire le nombre de passages nécessaires à la génération. Deux méthodes sont disponibles :
+Baguette verifies several proposed tokens in one forward pass when it can. The project supports two modes.
 
-| Mode | Propositions | État actuel |
+| Mode | Where proposals come from | Results so far |
 | --- | --- | --- |
-| **Automatique** | Suites retrouvées dans le prompt ou le texte généré, sans petit modèle | Gains mesurés sur la copie et les répétitions ; repli classique si aucune suite utile n'est disponible. |
-| **Brouillon entraîné** | Petit modèle nano utilisant le même tokenizer que Baguette | Expérimental : le brouillon actuel reste plus lent que Baguette seul sur les essais réalisés. |
+| **Automatic** | Sequences found in the prompt or generated text | Speeds up copying and repetition. Falls back to standard decoding when no useful sequence is available. |
+| **Trained draft** | A small nano model that shares Baguette's tokenizer | Experimental. The current draft was slower than Baguette alone in the benchmarks. |
 
-La qualité des réponses reste celle de Baguette. Le projet mesure une accélération, sans modifier les poids du modèle.
+The benchmarks measure decoding speed using the same Baguette weights.
 
-## Démarrage
+## Getting started
 
-Python **3.9 ou plus récent** et un checkpoint Baguette sont nécessaires. Le code de Baguette, les poids et les données restent à l'extérieur de ce dépôt.
+Use **Python 3.9 or later** and a Baguette checkpoint. Baguette's source code, weights, and data live outside this repository.
 
-Les exemples supposent cette organisation :
+The examples assume the following directory layout.
 
 ```text
 Code/
-├── LLM/                      # dépôt Baguette
+├── LLM/                      # Baguette repository
 │   ├── model.py
-│   ├── baguette-123m-sft.pt   # checkpoint de poids exporté
+│   ├── baguette-123m-sft.pt   # exported model checkpoint
 │   └── tokenizer.json
 └── baguette-SpecDec/
 ```
 
-Depuis `baguette-SpecDec` :
+Run these commands from `baguette-SpecDec`.
 
 ```bash
 python -m venv .venv
@@ -35,65 +35,67 @@ python -m pip install -r requirements.txt
 python scripts/web_ui.py --baguette-source ../LLM
 ```
 
-Ouvrir [localhost:8765](http://127.0.0.1:8765/). Pour un premier essai, garder **Automatique**, un bloc de **8 tokens**, puis choisir **Exemple de copie → Comparer**. Le bouton **Documentation** explique les réglages et les mesures.
+Open [localhost:8765](http://127.0.0.1:8765/). For a first run, keep **Automatique** (Automatic) and a block size of **8 tokens**, then click **Exemple de copie** (Copy example) followed by **Comparer** (Compare). The **Documentation** button explains the settings and metrics.
 
-Le serveur choisit MPS, CUDA ou CPU selon la machine. Sur MPS, une courte préparation des blocs précède le message « Interface prête ». Le brouillon nano est chargé uniquement lorsqu'il est sélectionné.
+The server selects MPS, CUDA, or CPU based on the available hardware. On MPS it prepares common block sizes before printing `Interface prête` (Interface ready). It loads the nano draft when that mode is selected.
 
-Pour utiliser d'autres fichiers :
+To use a different checkpoint or tokenizer, pass their paths explicitly.
 
 ```bash
 python scripts/web_ui.py \
-  --baguette-source /chemin/vers/Baguette \
-  --target-checkpoint /chemin/vers/modele.pt \
-  --tokenizer /chemin/vers/tokenizer.json
+  --baguette-source /path/to/Baguette \
+  --target-checkpoint /path/to/model.pt \
+  --tokenizer /path/to/tokenizer.json
 ```
 
-Arrêter le serveur avec `Ctrl+C`. Si le port est déjà utilisé, fermer l'ancienne instance ou choisir `--port 8766`. Toutes les options sont accessibles avec `--help`.
+Press `Ctrl+C` to stop the server. If the port is in use, stop the existing server or choose another port with `--port 8766`. Run the script with `--help` to see all options.
 
-## Comment le décodage a été accéléré
+## How decoding was sped up
 
-Le mode **Automatique** utilise le *Prompt Lookup Decoding*. Il indexe les suites du prompt et de la réponse. Quand le texte en cours correspond à un passage déjà vu, Baguette vérifie plusieurs tokens proposés dans un même appel et réutilise le cache d'attention.
+**Automatic** mode uses *Prompt Lookup Decoding*. It indexes sequences in the prompt and the response as it is generated. When the current text matches a passage already seen, Baguette can verify multiple proposed tokens in a single pass using the attention cache.
 
-1. **Récupérer une autre suite après un écart.** Si la première proposition diffère du token choisi par Baguette, le moteur ajoute ce token confirmé à sa recherche. Il peut ainsi retrouver un autre passage qui donne une suite exploitable.
-2. **Vérifier le bloc en une opération en greedy.** Le GPU calcule les tokens les plus probables pour toutes les positions du bloc. Le programme récupère ces choix en une fois, puis s'arrête au premier désaccord.
-3. **Regrouper les filtres en échantillonnage.** Sur une suite fiable, la température, le top-k et le top-p sont appliqués ensemble aux positions du bloc. Le moteur tire ensuite les tokens dans l'ordre et s'arrête au premier écart. Cette étape conserve l'ordre des tirages aléatoires.
+1. **Find another continuation after a mismatch.** If Baguette chooses a different first token from the proposal, the engine uses that confirmed token to search for another matching passage.
+2. **Check greedy choices together.** The GPU computes the most likely token at each position in the block. The program reads the choices back in one transfer and stops at the first mismatch.
+3. **Batch the sampling filters.** For a reliable continuation, the engine applies temperature, top-k, and top-p across the block. It then draws tokens in order and stops at the first mismatch, preserving the order of random draws.
 
-En **greedy**, le moteur peut lancer la vérification par bloc dès que le premier token correspond. Le deuxième contrôle se fait dans le bloc et économise un appel séparé à Baguette. Après un rejet, le moteur reprend les deux contrôles jusqu'à un bloc entièrement accepté. En échantillonnage, il faut deux blocs entièrement acceptés pour passer à un seul contrôle préalable.
+In **greedy** mode, the engine can verify a block as soon as the first token matches. It checks the second token inside the block, saving a separate forward pass. After a block is rejected, the engine uses two preliminary checks again until it accepts a full block. In sampling mode, it switches to one preliminary check after two full blocks are accepted.
 
-## Résultats mesurés
+## Benchmark results
 
-Les **24 essais greedy sur Apple M5** comparent Baguette seul et deux versions de SpecDec avec les mêmes poids et le même cache. Les blocs sont limités à 8 tokens. Chaque sortie est identique token par token dans ces essais. Les chiffres sont des médianes de trois rapports de débit mesurés dans le même processus.
+The **24 greedy trials on Apple M5** compare Baguette alone and two versions of SpecDec using the same weights and attention cache. Each block is capped at 8 tokens. All three methods generated identical token sequences in these trials. Throughput ratios are the medians of three paired measurements in the same process.
 
-| Cas | Passages cible, seul → précédent → nouveau | Débit / Baguette seul | Débit / moteur précédent |
+| Workload | Target forward passes, baseline → previous → current | Throughput vs. Baguette alone | Throughput vs. previous SpecDec |
 | --- | ---: | ---: | ---: |
-| Copie bibliothèque | 64 → 11 → 9 | **5,34×** | **1,19×** |
-| CSV répété | 64 → 15 → 12 | **4,15×** | **1,35×** |
-| Copie train | 64 → 23 → 19 | 2,85× | 1,06× |
-| Organisation Python | 64 → 64 → 63 | 0,94× | 1,01× |
+| Copy the library passage | 64 → 11 → 9 | **5.34×** | **1.19×** |
+| Repeated CSV | 64 → 15 → 12 | **4.15×** | **1.35×** |
+| Copy the train passage | 64 → 23 → 19 | 2.85× | 1.06× |
+| Organize a Python project | 64 → 64 → 63 | 0.94× | 1.01× |
 
-La copie et les répétitions donnent les gains les plus nets. Le moteur fait moins d'appels sur les huit prompts testés, mais le débit dépend aussi du coût des blocs. L'explication de la pluie est légèrement plus lente que le moteur précédent sur ces mesures, et le prompt Python reste sous le débit de Baguette seul.
+Copying and repetition show the clearest gains. The engine makes fewer forward passes on all eight prompts, and throughput also depends on the cost of each block. The rain explanation runs slightly slower than the previous engine in these measurements. The Python prompt remains slower than Baguette alone.
 
-Le protocole, les mesures brutes et la commande de reproduction sont dans le [rapport sur la vérification greedy](bench_reports/greedy-first-match-mps-20261127.md). Le [rapport précédent](bench_reports/lookup-blocks-mps-20261127.md) contient les 84 comparaisons sur la vérification par blocs, dont les essais en échantillonnage.
+The greedy verification report includes the test setup, raw measurements, and the command to reproduce them. [Greedy verification report](bench_reports/greedy-first-match-mps-20261127.md)
 
-## Organisation
+The earlier report covers 84 comparisons of block verification, including sampling trials. [Block verification report](bench_reports/lookup-blocks-mps-20261127.md)
+
+## Repository layout
 
 ```text
-specdec/        Moteurs de génération, sampling et cache d'attention
-scripts/        Interface locale, benchmarks et entraînement
-web/            Interface HTML, CSS et JavaScript
-configs/        Exemple de grille d'expériences
-tests/         Tests unitaires et intégration avec Baguette
-bench_reports/  Rapports et résultats bruts
-docs/          Fonctionnement, commandes et développement
+specdec/        Decoding engines, sampling, and the attention cache
+scripts/        Local web server, benchmarks, and training scripts
+web/            HTML, CSS, and JavaScript for the interface
+configs/        Example experiment configurations
+tests/         Unit tests and integration tests with Baguette
+bench_reports/  Benchmark reports and raw measurements
+docs/          Decoding, experiment, and development guides
 ```
 
-- [Fonctionnement du décodage](docs/decoding.md)
-- [Benchmarks et entraînement du brouillon](docs/experiments.md)
-- [Développement et vérifications](docs/development.md)
+- [How decoding works](docs/decoding.md)
+- [Benchmarks and draft training](docs/experiments.md)
+- [Development and checks](docs/development.md)
 
-Le cache nécessite actuellement un modèle Baguette avec `hybrid=False`. Les couches DeltaNet ne sont pas encore prises en charge par le moteur avec cache.
+The attention cache currently supports Baguette models configured with `hybrid=False`.
 
-## Développement
+## Development
 
 ```bash
 python -m pip install -r requirements-dev.txt
@@ -102,4 +104,4 @@ ruff format --check .
 BAGUETTE_SOURCE=../LLM python -m unittest discover -s tests -v
 ```
 
-Les tests couvrent les acceptations, les rejets, les tokens de fin, les tirages et le cache. Aucun checkpoint n'est nécessaire : les tests d'intégration construisent de petits modèles depuis le code Baguette. GitHub Actions lance ces vérifications sur CPU.
+The tests cover acceptance, rejection, end-of-sequence tokens, sampling, and cache updates. The integration tests build small models from Baguette's source code and run without checkpoints. GitHub Actions runs the checks on CPU.
