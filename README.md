@@ -11,6 +11,12 @@ Baguette verifies several proposed tokens in one forward pass when it can. The p
 
 The benchmarks measure decoding speed using the same Baguette weights.
 
+## Demo
+
+![The Baguette interface comparing 1.064 s with 0.455 s for the same output](docs/assets/specdec-demo.png)
+
+*In this greedy decoding run on Apple MPS, SpecDec produced the same output as Baguette alone in 0.455 s instead of 1.064 s.*
+
 ## Getting started
 
 Use **Python 3.9 or later** and a Baguette checkpoint. Baguette's source code, weights, and data live outside this repository.
