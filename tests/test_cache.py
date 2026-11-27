@@ -170,8 +170,9 @@ class CacheTests(unittest.TestCase):
             expected = generate_cached(model, [0] * 7, **settings)
             actual = generate_lookup(model, [0] * 7, draft_length=3, **settings)
             self.assertEqual(actual.token_ids, expected.token_ids)
-            self.assertEqual(actual.adaptive_blocks, 1)
-            self.assertEqual(actual.target_forward_passes, 6)
+            self.assertEqual(actual.adaptive_blocks, 3 if greedy else 1)
+            self.assertEqual(actual.early_greedy_blocks, 2 if greedy else 0)
+            self.assertEqual(actual.target_forward_passes, 4 if greedy else 6)
 
     def test_cached_rejection_matches_reference(self):
         from model import ModelConfig, build_model

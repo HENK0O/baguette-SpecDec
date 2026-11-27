@@ -71,7 +71,7 @@ class LookupTests(unittest.TestCase):
         expected = generate(model, prompt, max_new_tokens=8, greedy=True)
         self.assertEqual(result.token_ids, expected.token_ids)
         self.assertEqual(result.redirected_blocks, 1)
-        self.assertEqual(result.target_forward_passes, 3)
+        self.assertEqual(result.target_forward_passes, 2)
 
     def test_short_unstructured_prompt_stays_on_target(self):
         model = TransitionModel()
@@ -123,8 +123,8 @@ class LookupTests(unittest.TestCase):
             )
         expected = generate(model, [0, 1, 2] * 8, max_new_tokens=40, greedy=True)
         self.assertEqual(result.token_ids, expected.token_ids)
-        self.assertGreater(result.adaptive_blocks, 0)
-        self.assertGreater(result.cooldown_tokens, 0)
+        self.assertEqual(result.verification_blocks - result.adaptive_blocks, 1)
+        self.assertEqual(result.cooldown_tokens, 0)
 
     def test_adaptive_sampling_matches_reference(self):
         # Nearly deterministic sampling reaches the reduced guard, while still

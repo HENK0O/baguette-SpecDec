@@ -68,6 +68,7 @@ class LookupResult(SpeculativeResult):
     adaptive_blocks: int = 0
     discovered_reuse: bool = False
     redirected_blocks: int = 0
+    early_greedy_blocks: int = 0
 
 
 @torch.inference_mode()
@@ -84,11 +85,11 @@ def generate_lookup(
     seed: int = 0,
     eos_id: int | None = None,
 ) -> LookupResult:
-    """Verify copied blocks with a guard adapted to recent complete matches.
+    """Verify copied blocks, using fewer preliminary steps on reliable runs.
 
-    Start with two ordinary target tokens. After two full accepted blocks,
-    keep only the first-token guard, saving a model call per useful block.
-    Every proposed token is still checked against a target draw.
+    Greedy can verify right after the first match. A rejected block restores
+    the second preliminary step until a whole block is accepted again.
+    Stochastic generation still needs two fully accepted blocks to switch.
     """
     if not prompt_ids or max_new_tokens < 1 or draft_length < 1:
         raise ValueError("prompt, max_new_tokens and draft_length must be positive")
@@ -104,6 +105,8 @@ def generate_lookup(
     proposed = accepted = attempts = verified = fallback = cooldown_tokens = 0
     cooldown = poor_blocks = successful_blocks = adaptive_blocks = 0
     redirected_blocks = 0
+    early_greedy_blocks = 0
+    greedy_direct = greedy
     discovered_reuse = False
     first_token_at = 0.0
     synchronize(device)
@@ -196,9 +199,10 @@ def generate_lookup(
         if emit(token):
             fallback += 1
             break
-        # A reliable run needs only the first-token guard. A mismatch restores
-        # the two-token guard immediately; neither mode skips target sampling.
-        guard = 1 if successful_blocks >= 2 and len(candidates) >= 3 else 2
+        # Greedy block verification has one batched argmax, so the second
+        # check can usually run inside the block instead of in a separate pass.
+        use_one_guard = len(candidates) >= 3 and (greedy_direct or successful_blocks >= 2)
+        guard = 1 if use_one_guard else 2
         if guard == 2:
             next_logits = forward([token], position, True)[0, -1]
             token = sample(next_logits)
@@ -216,6 +220,7 @@ def generate_lookup(
                 continue
         else:
             adaptive_blocks += 1
+            early_greedy_blocks += greedy and successful_blocks < 2
         verified += 1
         redirected_blocks += redirected
         # The final candidate need not enter the cache at the output boundary.
@@ -253,14 +258,19 @@ def generate_lookup(
             break
         if rejected:
             successful_blocks = 0
+            greedy_direct = False
             next_logits = forward([token], position + accepted_in_block, True)[0, -1]
-            if accepted_in_block < max(3, len(candidates) // 2):
-                poor_blocks += 1
-                cooldown = min(64, 8 << min(poor_blocks - 1, 3))
-            else:
-                poor_blocks = 0
+            # In greedy, a second-token rejection now restores the scalar
+            # guard. Sampling keeps its existing cooldown policy.
+            if not greedy or accepted_in_block > 1:
+                if accepted_in_block < max(3, len(candidates) // 2):
+                    poor_blocks += 1
+                    cooldown = min(64, 8 << min(poor_blocks - 1, 3))
+                else:
+                    poor_blocks = 0
         else:
             successful_blocks += 1
+            greedy_direct = greedy
             poor_blocks = 0
             next_logits = logits[-1]
 
@@ -284,4 +294,5 @@ def generate_lookup(
         adaptive_blocks=adaptive_blocks,
         discovered_reuse=discovered_reuse,
         redirected_blocks=redirected_blocks,
+        early_greedy_blocks=early_greedy_blocks,
     )

@@ -230,6 +230,7 @@ class ComparisonService:
                 ),
                 "fallback_tokens": getattr(speculative, "fallback_tokens", 0),
                 "adaptive_blocks": getattr(speculative, "adaptive_blocks", 0),
+                "early_greedy_blocks": getattr(speculative, "early_greedy_blocks", 0),
                 "redirected_blocks": getattr(speculative, "redirected_blocks", 0),
                 "discovered_reuse": getattr(speculative, "discovered_reuse", False),
                 "speedup": speculative.tokens_per_second / baseline.tokens_per_second,

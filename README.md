@@ -58,22 +58,22 @@ Le mode **Automatique** utilise le *Prompt Lookup Decoding*. Il indexe les suite
 2. **Vérifier le bloc en une opération en greedy.** Le GPU calcule les tokens les plus probables pour toutes les positions du bloc. Le programme récupère ces choix en une fois, puis s'arrête au premier désaccord.
 3. **Regrouper les filtres en échantillonnage.** Sur une suite fiable, la température, le top-k et le top-p sont appliqués ensemble aux positions du bloc. Le moteur tire ensuite les tokens dans l'ordre et s'arrête au premier écart. Cette étape conserve l'ordre des tirages aléatoires.
 
-Après deux blocs acceptés en entier, le moteur passe de deux contrôles préalables à un. Il revient à deux après un rejet. Sur du texte libre, le gain dépend des suites réutilisables présentes dans le prompt ou apparues pendant la génération.
+En **greedy**, le moteur peut lancer la vérification par bloc dès que le premier token correspond. Le deuxième contrôle se fait dans le bloc et économise un appel séparé à Baguette. Après un rejet, le moteur reprend les deux contrôles jusqu'à un bloc entièrement accepté. En échantillonnage, il faut deux blocs entièrement acceptés pour passer à un seul contrôle préalable.
 
 ## Résultats mesurés
 
-Les **84 comparaisons sur Apple M5** utilisent le même checkpoint Baguette SFT 123 M et le même cache. Les deux versions spéculatives utilisent des blocs d'au plus 8 tokens. Chaque sortie est identique token par token à celle de Baguette seul dans ces essais. Les chiffres sont des médianes de trois rapports de débit mesurés dans le même processus.
+Les **24 essais greedy sur Apple M5** comparent Baguette seul et deux versions de SpecDec avec les mêmes poids et le même cache. Les blocs sont limités à 8 tokens. Chaque sortie est identique token par token dans ces essais. Les chiffres sont des médianes de trois rapports de débit mesurés dans le même processus.
 
-| Cas | Mode | Tokens au plus | Vitesse / Baguette seul | Vitesse / moteur précédent |
-| --- | --- | ---: | ---: | ---: |
-| Copie bibliothèque | Greedy | 64 | **4,49×** | **1,29×** |
-| CSV répété | Greedy | 64 | **3,87×** | **1,08×** |
-| Copie train | Échantillonnage | 64 | **2,37×** | 1,02× |
-| Organisation Python | Échantillonnage | 128 | 0,81× | 0,77× |
+| Cas | Passages cible, seul → précédent → nouveau | Débit / Baguette seul | Débit / moteur précédent |
+| --- | ---: | ---: | ---: |
+| Copie bibliothèque | 64 → 11 → 9 | **5,34×** | **1,19×** |
+| CSV répété | 64 → 15 → 12 | **4,15×** | **1,35×** |
+| Copie train | 64 → 23 → 19 | 2,85× | 1,06× |
+| Organisation Python | 64 → 64 → 63 | 0,94× | 1,01× |
 
-La version actuelle dépasse Baguette seul en débit médian sur **21 des 28 combinaisons de prompt et de mode**. Les gains sont les plus nets sur la copie et les répétitions. Face à la version précédente, le gain se concentre sur certains cas greedy. L'échantillonnage reste proche de l'ancienne version en médiane, avec des ralentissements sur plusieurs prompts.
+La copie et les répétitions donnent les gains les plus nets. Le moteur fait moins d'appels sur les huit prompts testés, mais le débit dépend aussi du coût des blocs. L'explication de la pluie est légèrement plus lente que le moteur précédent sur ces mesures, et le prompt Python reste sous le débit de Baguette seul.
 
-Le protocole, les résultats complets et la commande de reproduction sont dans le [rapport du 27 novembre](bench_reports/lookup-blocks-mps-20261127.md). Les mesures précédentes restent dans l'[index des rapports](bench_reports/README.md).
+Le protocole, les mesures brutes et la commande de reproduction sont dans le [rapport sur la vérification greedy](bench_reports/greedy-first-match-mps-20261127.md). Le [rapport précédent](bench_reports/lookup-blocks-mps-20261127.md) contient les 84 comparaisons sur la vérification par blocs, dont les essais en échantillonnage.
 
 ## Organisation
 

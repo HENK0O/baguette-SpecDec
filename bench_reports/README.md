@@ -4,6 +4,7 @@ Les rapports décrivent les mesures réalisées à une date et avec une version 
 
 | Rapport | Comparaison | Données |
 | --- | --- | --- |
+| [Vérification greedy dès le premier token — 27 novembre 2026](greedy-first-match-mps-20261127.md) | Vérification anticipée, ancien moteur et cible seule sur Apple M5 | [Blocs de 8](greedy-first-match-mps-20261127.json), [blocs de 16](greedy-first-match-mps-20261127-k16.json), [échantillonnage](greedy-first-match-mps-20261127-sampling.json) |
 | [Vérification des blocs — 27 novembre 2026](lookup-blocks-mps-20261127.md) | Nouveau moteur, moteur précédent et cible seule sur Apple M5, 84 essais | [JSON](lookup-blocks-mps-20261127.json) |
 | [Lookup adaptatif — 28 octobre 2026](adaptive-lookup-mps-20261028.md) | Moteur adaptatif, ancien lookup et cible seule ; 60 essais MPS | [JSON](adaptive-lookup-mps-20261028.json) |
 | [Premier mode automatique — 28 octobre 2026](lookup-mps-20261028.md) | Lookup, brouillon nano et cible seule ; 42 essais MPS | [JSON](lookup-mps-20261028.json) |
