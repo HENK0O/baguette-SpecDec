@@ -53,10 +53,21 @@ def prepare_mps_blocks(target) -> float:
     return time.perf_counter() - start
 
 
+class UIError(ValueError):
+    """A request error with copy for both interface languages."""
+
+    def __init__(self, english: str, french: str):
+        super().__init__(english)
+        self.french = french
+
+
 def _integer(payload: dict, key: str, default: int, minimum: int, maximum: int) -> int:
     value = payload.get(key, default)
     if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
-        raise ValueError(f"{key} doit être un entier entre {minimum} et {maximum}")
+        raise UIError(
+            f"{key} must be an integer between {minimum} and {maximum}.",
+            f"{key} doit être un entier entre {minimum} et {maximum}",
+        )
     return value
 
 
@@ -71,14 +82,17 @@ def _number(
 ) -> float:
     value = payload.get(key, default)
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ValueError(f"{key} doit être un nombre")
+        raise UIError(f"{key} must be a number.", f"{key} doit être un nombre")
     value = float(value)
     if (
         not math.isfinite(value)
         or (value <= minimum if strict_minimum else value < minimum)
         or value > maximum
     ):
-        raise ValueError(f"{key} doit être entre {minimum} et {maximum}")
+        raise UIError(
+            f"{key} must be between {minimum} and {maximum}.",
+            f"{key} doit être entre {minimum} et {maximum}",
+        )
     return value
 
 
@@ -111,29 +125,40 @@ class ComparisonService:
     def compare(self, payload: dict) -> dict:
         request_start = time.perf_counter()
         if not isinstance(payload, dict):
-            raise ValueError("La requête doit contenir un objet JSON")
+            raise UIError(
+                "The request must contain a JSON object.", "La requête doit contenir un objet JSON"
+            )
         prompt = payload.get("prompt", "")
         if not isinstance(prompt, str) or not prompt.strip():
-            raise ValueError("Le prompt ne peut pas être vide")
+            raise UIError("Enter a prompt to compare.", "Le prompt ne peut pas être vide")
         if len(prompt) > 4000:
-            raise ValueError("Le prompt est trop long pour cette interface")
+            raise UIError(
+                "The prompt is too long for this interface.",
+                "Le prompt est trop long pour cette interface",
+            )
         mode = payload.get("mode", "sampling")
         if mode not in ("sampling", "greedy"):
-            raise ValueError("Mode de génération inconnu")
+            raise UIError("Unknown generation mode.", "Mode de génération inconnu")
         greedy = mode == "greedy"
         strategy = payload.get("strategy", "auto")
         if strategy not in ("auto", "draft"):
-            raise ValueError("Stratégie inconnue")
+            raise UIError("Unknown decoding strategy.", "Stratégie inconnue")
         max_new_tokens = _integer(payload, "max_new_tokens", 64, 1, MAX_NEW_TOKENS)
         draft_length = _integer(payload, "draft_length", 8 if strategy == "auto" else 2, 1, 16)
         seed = _integer(payload, "seed", 42, 0, 2**32 - 1)
         cache = payload.get("cache", self.cache_supported)
         if not isinstance(cache, bool):
-            raise ValueError("cache doit être vrai ou faux")
+            raise UIError("cache must be true or false.", "cache doit être vrai ou faux")
         if cache and not self.cache_supported:
-            raise ValueError("Le cache n'est disponible que pour les modèles sans DeltaNet")
+            raise UIError(
+                "The attention cache requires a model without DeltaNet layers.",
+                "Le cache n'est disponible que pour les modèles sans DeltaNet",
+            )
         if strategy == "auto" and not cache:
-            raise ValueError("Le mode automatique nécessite le cache d'attention")
+            raise UIError(
+                "Automatic mode requires the attention cache.",
+                "Le mode automatique nécessite le cache d'attention",
+            )
         temperature = _number(payload, "temperature", 0.5, 0, 10, strict_minimum=True)
         top_k = _integer(
             payload, "top_k", min(20, self.target.cfg.vocab_size), 0, self.target.cfg.vocab_size
@@ -142,10 +167,13 @@ class ComparisonService:
 
         ids = self.tokenizer.encode(prompt).ids
         if not ids:
-            raise ValueError("Le prompt ne produit aucun token")
+            raise UIError(
+                "The prompt does not produce any tokens.", "Le prompt ne produit aucun token"
+            )
         if len(ids) + max_new_tokens > self.context_limit:
-            raise ValueError(
-                f"Prompt trop long : la limite commune est de {self.context_limit} tokens"
+            raise UIError(
+                f"The prompt and requested output exceed the {self.context_limit}-token limit.",
+                f"Prompt trop long : la limite commune est de {self.context_limit} tokens",
             )
 
         settings = dict(
@@ -164,18 +192,28 @@ class ComparisonService:
             if strategy == "draft":
                 if self.draft is None:
                     if self.draft_loader is None:
-                        raise ValueError(
-                            "Aucun checkpoint brouillon disponible ; utiliser le mode automatique"
+                        raise UIError(
+                            "No draft checkpoint is available. Use Automatic mode.",
+                            "Aucun checkpoint brouillon disponible ; utiliser le mode automatique",
                         )
                     draft = self.draft_loader()
                     if draft.cfg.vocab_size != self.target.cfg.vocab_size:
-                        raise ValueError("Vocabulaire du brouillon incompatible")
+                        raise UIError(
+                            "The draft vocabulary is incompatible with the target.",
+                            "Vocabulaire du brouillon incompatible",
+                        )
                     self.draft = draft
                 limit = min(self.context_limit, self.draft.cfg.max_seq_len)
                 if len(ids) + max_new_tokens > limit:
-                    raise ValueError(f"Le brouillon limite cette requête à {limit} tokens")
+                    raise UIError(
+                        f"The draft limits the prompt and output to {limit} tokens.",
+                        f"Le brouillon limite cette requête à {limit} tokens",
+                    )
                 if cache and not all(layer.kind == "attn" for layer in self.draft.layers):
-                    raise ValueError("Le brouillon ne prend pas en charge le cache")
+                    raise UIError(
+                        "The draft does not support the attention cache.",
+                        "Le brouillon ne prend pas en charge le cache",
+                    )
 
             def run_spec(options):
                 if strategy == "auto":
@@ -189,7 +227,7 @@ class ComparisonService:
             baseline = baseline_fn(self.target, ids, **settings)
             speculative = run_spec(settings)
         if greedy and baseline.token_ids != speculative.token_ids:
-            raise RuntimeError("La sortie greedy spéculative diffère de la cible")
+            raise RuntimeError("The greedy speculative output differs from the target output.")
 
         return {
             "device": self.device.type,
@@ -255,6 +293,9 @@ def make_handler(service: ComparisonService):
             body = json.dumps(data, ensure_ascii=False, allow_nan=False).encode("utf-8")
             self.respond(status, body, "application/json; charset=utf-8")
 
+        def error_response(self, status: int, english: str, french: str) -> None:
+            self.json_response(status, {"error": english, "error_fr": french})
+
         def do_GET(self) -> None:
             path = urlsplit(self.path).path
             if path == "/":
@@ -264,27 +305,40 @@ def make_handler(service: ComparisonService):
             elif path == "/favicon.ico":
                 self.respond(204, b"", "image/x-icon")
             else:
-                self.json_response(404, {"error": "Page introuvable"})
+                self.error_response(404, "Page not found.", "Page introuvable.")
 
         def do_POST(self) -> None:
             if urlsplit(self.path).path != "/api/compare":
-                self.json_response(404, {"error": "Page introuvable"})
+                self.error_response(404, "Page not found.", "Page introuvable.")
                 return
             if self.headers.get("Content-Type", "").split(";", 1)[0] != "application/json":
-                self.json_response(415, {"error": "Envoyer du JSON"})
+                self.error_response(415, "Send a JSON request.", "Envoyez une requête JSON.")
                 return
             try:
                 size = int(self.headers.get("Content-Length", "0"))
                 if not 1 <= size <= MAX_BODY_BYTES:
-                    raise ValueError("Requête trop grande ou vide")
+                    raise UIError(
+                        "The request is too large or empty.", "Requête trop grande ou vide"
+                    )
                 payload = json.loads(self.rfile.read(size))
                 self.json_response(200, service.compare(payload))
-            except ValueError as exc:
-                self.json_response(400, {"error": str(exc)})
+            except UIError as exc:
+                self.error_response(400, str(exc), exc.french)
+            except json.JSONDecodeError:
+                self.error_response(400, "Invalid JSON request.", "Requête JSON invalide.")
+            except ValueError:
+                traceback.print_exc()
+                self.error_response(
+                    400,
+                    "Check the comparison settings and model files. See the terminal for details.",
+                    "Vérifiez les réglages et les fichiers du modèle. Consultez le terminal.",
+                )
             except Exception:
                 traceback.print_exc()
-                self.json_response(
-                    500, {"error": "Erreur pendant la génération ; voir le terminal"}
+                self.error_response(
+                    500,
+                    "Generation failed. See the terminal for details.",
+                    "La génération a échoué. Consultez le terminal.",
                 )
 
     return Handler
@@ -313,7 +367,7 @@ def main() -> None:
     draft_tokenizer_path = args.draft_tokenizer or source / "runs/specdec-draft-nano/tokenizer.json"
     for path in (target_checkpoint, tokenizer_path):
         if not path.is_file():
-            parser.error(f"fichier introuvable : {path}")
+            parser.error(f"File not found: {path}")
     name = (
         (
             "cuda"
@@ -329,11 +383,11 @@ def main() -> None:
     tokenizer = Tokenizer.from_file(str(tokenizer_path))
     target = load_baguette(source, target_checkpoint, device)
     if target.cfg.vocab_size != tokenizer.get_vocab_size():
-        parser.error("la taille du vocabulaire du tokenizer ne correspond pas aux modèles")
+        parser.error("The tokenizer vocabulary size does not match the model.")
     if device.type == "mps" and all(layer.kind == "attn" for layer in target.layers):
-        print("Préparation des blocs MPS…", flush=True)
+        print("Preparing MPS blocks…", flush=True)
         elapsed = prepare_mps_blocks(target)
-        print(f"Préparation terminée en {elapsed:.2f} s.", flush=True)
+        print(f"Preparation finished in {elapsed:.2f} s.", flush=True)
 
     def load_draft():
         assert_tokenizer_compatible(tokenizer_path, draft_tokenizer_path)
@@ -344,11 +398,11 @@ def main() -> None:
         target, None, tokenizer, device, draft_loader=load_draft if available else None
     )
     server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(service))
-    print(f"Interface prête : http://127.0.0.1:{args.port} ({name})", flush=True)
+    print(f"Interface ready at http://127.0.0.1:{args.port} ({name})", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nArrêt de l'interface.")
+        print("\nStopping the interface.")
     finally:
         server.server_close()
 

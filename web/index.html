@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -25,6 +25,9 @@
     .header-inner { max-width: 1120px; margin: 0 auto; padding: 17px 28px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
     .brand { font-size: 15px; font-weight: 700; letter-spacing: -.02em; }
     .header-actions { display: flex; align-items: center; gap: 18px; }
+    .language-toggle { white-space: nowrap; }
+    .language-toggle span { color: var(--muted); }
+    .language-toggle [data-current] { color: var(--ink); font-weight: 700; }
     .device { color: var(--muted); font-size: 12px; text-align: right; }
     .hero { padding: 42px 0 25px; }
     h1 { font-size: clamp(28px, 4vw, 36px); line-height: 1.14; letter-spacing: -.035em; margin: 0 0 10px; font-weight: 650; }
@@ -98,6 +101,8 @@
       .form-card, .panel { padding: 18px; }
       .grid { gap: 14px; }
       .device { display: none; }
+      .header-inner { flex-wrap: wrap; gap: 8px; }
+      .header-actions { gap: 8px; margin-left: auto; }
       dialog { padding: 20px; }
       .summary { padding: 18px; }
       .actions { flex-direction: column; align-items: stretch; }
@@ -111,127 +116,406 @@
     <div class="header-inner">
       <div class="brand">baguette-SpecDec</div>
       <div class="header-actions">
-        <div class="device" id="device">Chargement des modèles…</div>
-        <button class="quiet-button" id="open-docs" type="button" aria-haspopup="dialog" aria-controls="docs-dialog">Documentation</button>
+        <div class="device" id="device" data-copy="loadingModels">Loading models…</div>
+        <button class="quiet-button language-toggle" id="language-toggle" type="button" aria-label="Switch to French">
+          <span data-language="fr">FR</span><span aria-hidden="true"> / </span><span data-language="en" data-current>EN</span>
+        </button>
+        <button class="quiet-button" id="open-docs" type="button" aria-haspopup="dialog" aria-controls="docs-dialog" data-copy="docs">Documentation</button>
       </div>
     </div>
   </header>
   <main class="shell">
     <section class="hero">
-      <h1>Décodage spéculatif</h1>
-      <p>Accélérer Baguette en vérifiant des blocs de texte réutilisable. La référence reste Baguette seul, avec les mêmes réglages.</p>
+      <h1 data-copy="title">Speculative decoding</h1>
+      <p data-copy="intro">Compare Baguette alone with speculative decoding using the same generation settings.</p>
     </section>
 
     <form class="card form-card" id="form">
-      <h2 class="section-heading">Réglages</h2>
-      <div class="prompt-heading"><label for="prompt">Prompt</label><button class="quiet-button" id="copy-example" type="button">Exemple de copie</button></div>
-      <textarea id="prompt" maxlength="4000" required>Bonjour, je suis</textarea>
+      <h2 class="section-heading" data-copy="settings">Settings</h2>
+      <div class="prompt-heading"><label for="prompt">Prompt</label><button class="quiet-button" id="copy-example" type="button" data-copy="copyExample">Copy example</button></div>
+      <textarea id="prompt" maxlength="4000" required>Once upon a time</textarea>
       <div class="grid">
-        <div><label for="strategy">Accélération</label><select id="strategy"><option value="auto">Automatique</option><option value="draft">Brouillon entraîné</option></select></div>
-        <div><label for="mode">Mode</label><select id="mode"><option value="sampling">Échantillonnage</option><option value="greedy">Greedy</option></select></div>
-        <div><label for="max-new-tokens">Nouveaux tokens</label><input id="max-new-tokens" type="number" min="1" max="256" value="64" required></div>
-        <div><label for="draft-length">Taille du bloc</label><input id="draft-length" type="number" min="3" max="16" value="8" required></div>
-        <div><label for="seed">Graine</label><input id="seed" type="number" min="0" max="4294967295" value="42" required></div>
-        <div><label for="temperature">Température</label><input id="temperature" data-sampling type="number" min="0.01" max="10" step="0.01" value="0.5" required></div>
+        <div><label for="strategy" data-copy="strategy">Decoding strategy</label><select id="strategy"><option value="auto" data-copy="automatic">Automatic</option><option value="draft" data-copy="draft">Trained draft</option></select></div>
+        <div><label for="mode" data-copy="mode">Generation mode</label><select id="mode"><option value="sampling" data-copy="sampling">Sampling</option><option value="greedy" data-copy="greedy">Greedy</option></select></div>
+        <div><label for="max-new-tokens" data-copy="newTokens">New tokens</label><input id="max-new-tokens" type="number" min="1" max="256" value="64" required></div>
+        <div><label for="draft-length" data-copy="blockLength">Block size</label><input id="draft-length" type="number" min="3" max="16" value="8" required></div>
+        <div><label for="seed" data-copy="seed">Seed</label><input id="seed" type="number" min="0" max="4294967295" value="42" required></div>
+        <div><label for="temperature" data-copy="temperature">Temperature</label><input id="temperature" data-sampling type="number" min="0.01" max="10" step="0.01" value="0.5" required></div>
         <div><label for="top-k">Top-k</label><input id="top-k" data-sampling type="number" min="0" step="1" value="20" required></div>
         <div><label for="top-p">Top-p</label><input id="top-p" data-sampling type="number" min="0.01" max="1" step="0.01" value="0.95" required></div>
       </div>
-      <p class="strategy-note" id="strategy-note">Automatique réutilise des suites présentes dans le texte. Sans correspondance fiable, Baguette continue seul.</p>
+      <p class="strategy-note" id="strategy-note"></p>
       <div class="form-bottom">
-        <label class="check" for="cache"><input id="cache" type="checkbox" checked>Utiliser le cache d'attention</label>
-        <div class="actions"><span class="hint">Temps mesurés après chargement des modèles.</span><button id="submit" type="submit">Comparer</button></div>
+        <label class="check" for="cache"><input id="cache" type="checkbox" checked><span data-copy="cache">Use the attention cache</span></label>
+        <div class="actions"><span class="hint" data-copy="timingHint">Timings start after model loading.</span><button id="submit" type="submit" data-copy="compare">Compare</button></div>
       </div>
     </form>
 
     <p class="message error" id="error" role="alert" hidden></p>
-    <p class="message progress" id="progress" role="status" hidden>Génération en cours…</p>
+    <p class="message progress" id="progress" role="status" hidden data-copy="generating">Generating…</p>
 
     <section class="results" id="results" hidden aria-live="polite">
-      <div class="results-head"><h2>Résultats</h2><p id="result-note"></p></div>
+      <div class="results-head"><h2 data-copy="results">Results</h2><p id="result-note"></p></div>
       <div class="card summary"><div class="speed" id="speedup"></div><div><strong id="speed-label"></strong><span id="speed-note"></span></div></div>
       <div class="panels">
         <article class="card panel">
-          <div class="panel-title"><h3>Baguette seul</h3></div>
+          <div class="panel-title"><h3 data-copy="baseline">Baguette alone</h3></div>
           <div class="generated" id="baseline-text"></div>
-          <dl><dt>Débit</dt><dd id="baseline-tps"></dd><dt>Premier token</dt><dd id="baseline-first"></dd><dt>Durée totale</dt><dd id="baseline-total"></dd><dt>Tokens générés</dt><dd id="baseline-count"></dd></dl>
+          <dl><dt data-copy="rate">Generation speed</dt><dd id="baseline-tps"></dd><dt data-copy="firstToken">Time to first token</dt><dd id="baseline-first"></dd><dt data-copy="duration">Generation time</dt><dd id="baseline-total"></dd><dt data-copy="generatedTokens">Tokens generated</dt><dd id="baseline-count"></dd></dl>
         </article>
         <article class="card panel">
-          <div class="panel-title"><h3 id="spec-title">Baguette · automatique</h3></div>
+          <div class="panel-title"><h3 id="spec-title" data-copy="automaticTitle">Baguette · Automatic</h3></div>
           <div class="generated" id="spec-text"></div>
-          <dl><dt>Débit</dt><dd id="spec-tps"></dd><dt>Premier token</dt><dd id="spec-first"></dd><dt>Durée totale</dt><dd id="spec-total"></dd><dt>Tokens générés</dt><dd id="spec-count"></dd><dt>Propositions acceptées</dt><dd id="spec-accept"></dd><dt>Blocs vérifiés</dt><dd id="spec-blocks"></dd><dt>Passages cible / brouillon</dt><dd id="spec-passes"></dd></dl>
+          <dl><dt data-copy="rate">Generation speed</dt><dd id="spec-tps"></dd><dt data-copy="firstToken">Time to first token</dt><dd id="spec-first"></dd><dt data-copy="duration">Generation time</dt><dd id="spec-total"></dd><dt data-copy="generatedTokens">Tokens generated</dt><dd id="spec-count"></dd><dt data-copy="accepted">Proposals accepted</dt><dd id="spec-accept"></dd><dt data-copy="blocks">Blocks verified</dt><dd id="spec-blocks"></dd><dt data-copy="passes">Target / draft model calls</dt><dd id="spec-passes"></dd></dl>
         </article>
       </div>
-      <footer>Le gain dépend du texte réutilisable. La distribution de Baguette est conservée ; la qualité des réponses reste celle du modèle. <span id="request-note"></span></footer>
+      <footer><span data-copy="resultFooter">The speed gain depends on how much text can be reused. Baguette still chooses the output tokens.</span> <span id="request-note"></span></footer>
     </section>
   </main>
   <dialog id="docs-dialog" aria-labelledby="docs-title">
     <div class="docs-head">
-      <h2 id="docs-title">Documentation</h2>
-      <button class="quiet-button" id="close-docs" type="button">Fermer</button>
+      <h2 id="docs-title" data-copy="docs">Documentation</h2>
+      <button class="quiet-button" id="close-docs" type="button" data-copy="close">Close</button>
     </div>
-    <p class="docs-intro">La page mesure une accélération par rapport à Baguette seul. Les deux colonnes utilisent les mêmes réglages et la même distribution cible.</p>
+    <p class="docs-intro" data-copy="docsIntro">Both runs use the same Baguette model and generation settings. The comparison measures how fast each run produces text.</p>
     <section class="docs-section">
-      <h3>Réglages</h3>
+      <h3 data-copy="settings">Settings</h3>
       <dl class="docs-list">
-        <dt>Prompt</dt><dd>Début du texte donné au modèle avant la génération.</dd>
-        <dt>Accélération</dt><dd>Automatique : propose des suites déjà présentes dans le prompt ou le texte généré, sans charger de petit modèle. En greedy, le bloc peut être vérifié dès le premier token confirmé. Un rejet rétablit deux contrôles préalables jusqu'au prochain bloc entièrement accepté. En échantillonnage, il faut deux blocs entièrement acceptés pour passer à un seul contrôle préalable. Baguette vérifie chaque token. Les répétitions apparues après un prompt court peuvent aussi activer la réutilisation en cours de génération. En l'absence de correspondance, la génération reste classique. Brouillon entraîné : conserve l'expérience avec le petit modèle nano ; il peut encore ralentir la cible.</dd>
-        <dt>Exemple de copie</dt><dd>Charge un prompt de reprise de texte adapté à la réutilisation. Le gain doit être mesuré sur chaque essai ; il n'est pas garanti sur tous les prompts.</dd>
-        <dt>Mode</dt><dd>Échantillonnage : les tokens sont tirés selon leurs probabilités, donc les deux textes peuvent différer. Greedy : le token le plus probable est choisi à chaque étape ; la sortie spéculative doit être identique à celle de Baguette seul. Température, Top-k et Top-p sont ignorés en mode greedy.</dd>
-        <dt>Nouveaux tokens</dt><dd>Nombre maximal de tokens à générer. La génération peut s'arrêter plus tôt si le modèle produit un token de fin.</dd>
-        <dt>Taille du bloc</dt><dd>Nombre maximal de tokens proposés avant une vérification. Le mode automatique démarre avec 8 tokens. Le brouillon entraîné démarre avec 2 ; il utilise un autre mécanisme de proposition.</dd>
-        <dt>Graine</dt><dd>Fixe les tirages aléatoires pour reproduire un essai. Elle n'a pas d'effet sur le texte en mode greedy.</dd>
-        <dt>Température</dt><dd>En échantillonnage, une valeur sous 1 favorise les tokens les plus probables ; une valeur au-dessus de 1 augmente la variété.</dd>
-        <dt>Top-k</dt><dd>Limite le tirage aux k tokens les plus probables. La valeur 0 désactive ce filtre.</dd>
-        <dt>Top-p</dt><dd>Conserve les tokens les plus probables jusqu'à atteindre une probabilité cumulée p. La valeur 1 désactive ce filtre.</dd>
-        <dt>Cache d'attention</dt><dd>Réutilise les calculs des tokens précédents. Il est obligatoire en mode automatique. Disponible pour les modèles Baguette sans couches DeltaNet.</dd>
-        <dt>Comparer</dt><dd>Lance les deux générations avec le même prompt et les mêmes réglages, puis affiche leurs mesures. Le serveur prépare les formats de blocs au démarrage ; un court échauffement est aussi effectué avant chaque comparaison. La durée complète de la requête est affichée sous les résultats.</dd>
+        <dt data-copy="prompt">Prompt</dt><dd data-copy="promptHelp">The text Baguette starts from.</dd>
+        <dt data-copy="strategy">Decoding strategy</dt><dd data-copy="strategyHelp">Automatic looks for continuations in the prompt or generated text. Baguette checks every token, including when it can verify a block after the first match in Greedy mode. A rejected Greedy block restores a second check until a full block is accepted. In Sampling mode, two complete blocks must be accepted before the engine switches to one preliminary check. Trained draft uses a small model to propose tokens and can be slower.</dd>
+        <dt data-copy="copyExample">Copy example</dt><dd data-copy="copyExampleHelp">Loads a prompt with text that Automatic mode can reuse. The speed gain depends on the output.</dd>
+        <dt data-copy="mode">Generation mode</dt><dd data-copy="modeHelp">Sampling draws tokens according to their probabilities. The two outputs can differ. Greedy always picks the most likely token and should produce the same output in both runs. Temperature, Top-k, and Top-p apply only to Sampling.</dd>
+        <dt data-copy="newTokens">New tokens</dt><dd data-copy="newTokensHelp">The maximum number of tokens to generate. An end-of-sequence token can stop generation sooner.</dd>
+        <dt data-copy="blockLength">Block size</dt><dd data-copy="blockLengthHelp">The maximum number of tokens proposed before verification. The defaults are 8 for Automatic and 2 for Trained draft.</dd>
+        <dt data-copy="seed">Seed</dt><dd data-copy="seedHelp">Controls random draws so you can repeat a sampling run. Greedy does not use random draws.</dd>
+        <dt data-copy="temperature">Temperature</dt><dd data-copy="temperatureHelp">Below 1 favors more likely tokens. Above 1 allows more variety.</dd>
+        <dt data-copy="topK">Top-k</dt><dd data-copy="topKHelp">Limits sampling to the k most likely tokens. Set it to 0 to disable the filter.</dd>
+        <dt data-copy="topP">Top-p</dt><dd data-copy="topPHelp">Keeps the most likely tokens until their cumulative probability reaches p. Set it to 1 to disable the filter.</dd>
+        <dt data-copy="cacheHelp">Attention cache</dt><dd data-copy="cacheHelpHelp">Reuses computations from earlier tokens. Automatic mode requires it. The cache supports Baguette models without DeltaNet layers.</dd>
+        <dt data-copy="compare">Compare</dt><dd data-copy="compareHelp">Runs both methods with the same prompt and settings. The server prepares block sizes at startup and runs a short warmup before each comparison. The results show generation time and the full comparison time.</dd>
       </dl>
     </section>
     <section class="docs-section">
-      <h3>Lire les résultats</h3>
+      <h3 data-copy="readResults">Reading the results</h3>
       <dl class="docs-list">
-        <dt>Vitesse relative</dt><dd>Débit du mode sélectionné divisé par celui de Baguette seul. Au-dessus de 1×, le décodage spéculatif est plus rapide.</dd>
-        <dt>Débit</dt><dd>Nombre de tokens générés par seconde, après chargement des modèles.</dd>
-        <dt>Premier token</dt><dd>Temps écoulé avant l'arrivée du premier token.</dd>
-        <dt>Durée totale</dt><dd>Temps de génération du texte affiché, sans le chargement des modèles.</dd>
-        <dt>Tokens générés</dt><dd>Nombre de tokens réellement produits ; il peut être inférieur à la limite demandée si la génération s'arrête plus tôt.</dd>
-        <dt>Propositions acceptées</dt><dd>Part des propositions conservées, qu'elles viennent du texte ou du petit modèle. Un tiret indique qu'aucune proposition n'a été disponible.</dd>
-        <dt>Blocs vérifiés</dt><dd>Nombre de blocs réellement traités par le modèle. Si ce nombre vaut zéro en mode automatique, la page indique un repli vers Baguette seul et ne présente pas la variation du ratio comme un gain spéculatif.</dd>
-        <dt>Passages cible / brouillon</dt><dd>Nombre d'appels à chaque modèle pendant la génération mesurée.</dd>
+        <dt data-copy="relative">Relative speed</dt><dd data-copy="relativeHelp">The selected method’s generation speed divided by Baguette’s speed alone. At 2×, the selected method generates twice as many tokens per second.</dd>
+        <dt data-copy="rate">Generation speed</dt><dd data-copy="rateHelp">The number of generated tokens per second, after loading the models.</dd>
+        <dt data-copy="firstToken">Time to first token</dt><dd data-copy="firstTokenHelp">The wait before the first token is generated.</dd>
+        <dt data-copy="duration">Generation time</dt><dd data-copy="durationHelp">The time spent generating the output, excluding model loading.</dd>
+        <dt data-copy="generatedTokens">Tokens generated</dt><dd data-copy="generatedTokensHelp">The number of tokens produced. It can be lower than the limit when generation stops early.</dd>
+        <dt data-copy="accepted">Proposals accepted</dt><dd data-copy="acceptedHelp">The share of proposed tokens that Baguette kept. A dash means no tokens were proposed.</dd>
+        <dt data-copy="blocks">Blocks verified</dt><dd data-copy="blocksHelp">The number of blocks Baguette verified. In Automatic mode, zero means it fell back to standard decoding.</dd>
+        <dt data-copy="passes">Target / draft model calls</dt><dd data-copy="passesHelp">The number of calls to each model during the measured generation.</dd>
       </dl>
     </section>
   </dialog>
   <script>
+    const copy = {
+      "en": {
+        "loadingModels": "Loading models…",
+        "docs": "Documentation",
+        "title": "Speculative decoding",
+        "intro": "Compare Baguette alone with speculative decoding using the same generation settings.",
+        "settings": "Settings",
+        "copyExample": "Copy example",
+        "strategy": "Decoding strategy",
+        "automatic": "Automatic",
+        "draft": "Trained draft",
+        "mode": "Generation mode",
+        "sampling": "Sampling",
+        "greedy": "Greedy",
+        "newTokens": "New tokens",
+        "blockLength": "Block size",
+        "seed": "Seed",
+        "temperature": "Temperature",
+        "cache": "Use the attention cache",
+        "timingHint": "Timings start after model loading.",
+        "compare": "Compare",
+        "generating": "Generating…",
+        "results": "Results",
+        "baseline": "Baguette alone",
+        "automaticTitle": "Baguette · Automatic",
+        "rate": "Generation speed",
+        "firstToken": "Time to first token",
+        "duration": "Generation time",
+        "generatedTokens": "Tokens generated",
+        "accepted": "Proposals accepted",
+        "blocks": "Blocks verified",
+        "passes": "Target / draft model calls",
+        "close": "Close",
+        "readResults": "Reading the results",
+        "docsIntro": "Both runs use the same Baguette model and generation settings. The comparison measures how fast each run produces text.",
+        "resultFooter": "The speed gain depends on how much text can be reused. Baguette still chooses the output tokens.",
+        "prompt": "Prompt",
+        "promptHelp": "The text Baguette starts from.",
+        "strategyHelp": "Automatic looks for continuations in the prompt or generated text. Baguette checks every token, including when it can verify a block after the first match in Greedy mode. A rejected Greedy block restores a second check until a full block is accepted. In Sampling mode, two complete blocks must be accepted before the engine switches to one preliminary check. Trained draft uses a small model to propose tokens and can be slower.",
+        "copyExampleHelp": "Loads a prompt with text that Automatic mode can reuse. The speed gain depends on the output.",
+        "modeHelp": "Sampling draws tokens according to their probabilities. The two outputs can differ. Greedy always picks the most likely token and should produce the same output in both runs. Temperature, Top-k, and Top-p apply only to Sampling.",
+        "newTokensHelp": "The maximum number of tokens to generate. An end-of-sequence token can stop generation sooner.",
+        "blockLengthHelp": "The maximum number of tokens proposed before verification. The defaults are 8 for Automatic and 2 for Trained draft.",
+        "seedHelp": "Controls random draws so you can repeat a sampling run. Greedy does not use random draws.",
+        "temperatureHelp": "Below 1 favors more likely tokens. Above 1 allows more variety.",
+        "topK": "Top-k",
+        "topKHelp": "Limits sampling to the k most likely tokens. Set it to 0 to disable the filter.",
+        "topP": "Top-p",
+        "topPHelp": "Keeps the most likely tokens until their cumulative probability reaches p. Set it to 1 to disable the filter.",
+        "cacheHelp": "Attention cache",
+        "cacheHelpHelp": "Reuses computations from earlier tokens. Automatic mode requires it. The cache supports Baguette models without DeltaNet layers.",
+        "compareHelp": "Runs both methods with the same prompt and settings. The server prepares block sizes at startup and runs a short warmup before each comparison. The results show generation time and the full comparison time.",
+        "relative": "Relative speed",
+        "relativeHelp": "The selected method’s generation speed divided by Baguette’s speed alone. At 2×, the selected method generates twice as many tokens per second.",
+        "rateHelp": "The number of generated tokens per second, after loading the models.",
+        "firstTokenHelp": "The wait before the first token is generated.",
+        "durationHelp": "The time spent generating the output, excluding model loading.",
+        "generatedTokensHelp": "The number of tokens produced. It can be lower than the limit when generation stops early.",
+        "acceptedHelp": "The share of proposed tokens that Baguette kept. A dash means no tokens were proposed.",
+        "blocksHelp": "The number of blocks Baguette verified. In Automatic mode, zero means it fell back to standard decoding.",
+        "passesHelp": "The number of calls to each model during the measured generation.",
+        "switchLanguage": "Switch to French",
+        "autoNote": "Automatic reuses text already seen. Baguette falls back to standard decoding when it finds no useful continuation.",
+        "draftNote": "The experimental draft loads on demand and can slow down generation.",
+        "infoError": "Could not read model information.",
+        "comparisonError": "Comparison failed. Check that the local server is running.",
+        "sameTokens": "Matching output tokens",
+        "fallbackTitle": "Baguette alone · fallback",
+        "noBlocks": "No blocks reused",
+        "fallbackNote": "Both runs used standard decoding. The ratio reflects timing variation.",
+        "lookupTitle": "Baguette · text reuse",
+        "draftTitle": "Baguette + trained draft",
+        "speedGain": "Faster in this run",
+        "noSpeedGain": "No speed gain in this run",
+        "reuseFound": "Repetition detected during generation.",
+        "reuseNote": "Baguette verified blocks copied from the text.",
+        "reducedBlock": "block used one preliminary check.",
+        "reducedBlocks": "blocks used one preliminary check.",
+        "draftRatio": "Generation speed with the draft divided by Baguette alone.",
+        "comparisonTime": "Full comparison took {time}, including warmup and both runs.",
+        "defaultPrompt": "Once upon a time",
+        "examplePrompt": "Copy this text exactly:\nThe library opens at nine. Readers can borrow three books for two weeks. Return the books at the front desk.\nCopied text:\nThe library opens"
+      },
+      "fr": {
+        "loadingModels": "Chargement des modèles…",
+        "docs": "Documentation",
+        "title": "Décodage spéculatif",
+        "intro": "Comparez Baguette seul au décodage spéculatif avec les mêmes réglages.",
+        "settings": "Réglages",
+        "copyExample": "Exemple de copie",
+        "strategy": "Stratégie de décodage",
+        "automatic": "Automatique",
+        "draft": "Brouillon entraîné",
+        "mode": "Mode de génération",
+        "sampling": "Échantillonnage",
+        "greedy": "Greedy",
+        "newTokens": "Nouveaux tokens",
+        "blockLength": "Taille du bloc",
+        "seed": "Graine",
+        "temperature": "Température",
+        "cache": "Utiliser le cache d’attention",
+        "timingHint": "Temps mesurés après chargement des modèles.",
+        "compare": "Comparer",
+        "generating": "Génération en cours…",
+        "results": "Résultats",
+        "baseline": "Baguette seul",
+        "automaticTitle": "Baguette · automatique",
+        "rate": "Débit",
+        "firstToken": "Temps avant le premier token",
+        "duration": "Durée de génération",
+        "generatedTokens": "Tokens générés",
+        "accepted": "Propositions acceptées",
+        "blocks": "Blocs vérifiés",
+        "passes": "Passages cible / brouillon",
+        "close": "Fermer",
+        "readResults": "Lire les résultats",
+        "docsIntro": "Les deux générations utilisent le même modèle Baguette et les mêmes réglages. La comparaison mesure leur vitesse de génération.",
+        "resultFooter": "Le gain dépend du texte réutilisable. Baguette continue de choisir les tokens générés.",
+        "prompt": "Prompt",
+        "promptHelp": "Le texte à partir duquel Baguette génère.",
+        "strategyHelp": "Automatique cherche des suites dans le prompt ou le texte généré. Baguette vérifie chaque token, y compris lorsqu’un bloc est vérifié dès le premier token confirmé en mode Greedy. Un bloc rejeté rétablit un deuxième contrôle jusqu’à l’acceptation d’un bloc entier. En échantillonnage, deux blocs entiers doivent être acceptés avant de passer à un seul contrôle préalable. Brouillon entraîné utilise un petit modèle pour proposer des tokens et peut ralentir la génération.",
+        "copyExampleHelp": "Charge un prompt contenant du texte que le mode automatique peut réutiliser. Le gain dépend du texte généré.",
+        "modeHelp": "L’échantillonnage tire les tokens selon leur probabilité. Les deux sorties peuvent différer. Greedy choisit toujours le token le plus probable et doit produire la même sortie dans les deux essais. Température, Top-k et Top-p s’appliquent uniquement à l’échantillonnage.",
+        "newTokensHelp": "Le nombre maximal de tokens à générer. Un token de fin peut arrêter la génération plus tôt.",
+        "blockLengthHelp": "Le nombre maximal de tokens proposés avant vérification. Les valeurs par défaut sont 8 en mode automatique et 2 avec le brouillon entraîné.",
+        "seedHelp": "Fixe les tirages aléatoires pour répéter un essai en échantillonnage. Greedy ne fait pas de tirage aléatoire.",
+        "temperatureHelp": "Une valeur sous 1 favorise les tokens les plus probables. Au-dessus de 1, les tirages sont plus variés.",
+        "topK": "Top-k",
+        "topKHelp": "Limite le tirage aux k tokens les plus probables. La valeur 0 désactive le filtre.",
+        "topP": "Top-p",
+        "topPHelp": "Conserve les tokens les plus probables jusqu’à atteindre une probabilité cumulée p. La valeur 1 désactive le filtre.",
+        "cacheHelp": "Cache d’attention",
+        "cacheHelpHelp": "Réutilise les calculs des tokens précédents. Il est obligatoire en mode automatique. Le cache prend en charge les modèles Baguette sans couches DeltaNet.",
+        "compareHelp": "Lance les deux méthodes avec le même prompt et les mêmes réglages. Le serveur prépare les tailles de bloc au démarrage, puis effectue un court échauffement avant chaque comparaison. Les résultats indiquent le temps de génération et le temps total de comparaison.",
+        "relative": "Vitesse relative",
+        "relativeHelp": "Le débit de la méthode choisie divisé par celui de Baguette seul. À 2×, la méthode produit deux fois plus de tokens par seconde.",
+        "rateHelp": "Le nombre de tokens générés par seconde, après chargement des modèles.",
+        "firstTokenHelp": "Le temps écoulé avant la génération du premier token.",
+        "durationHelp": "Le temps passé à générer le texte, hors chargement des modèles.",
+        "generatedTokensHelp": "Le nombre de tokens produits. Il peut être inférieur à la limite si la génération s’arrête plus tôt.",
+        "acceptedHelp": "La part des tokens proposés que Baguette conserve. Un tiret indique qu’aucun token n’a été proposé.",
+        "blocksHelp": "Le nombre de blocs vérifiés par Baguette. En mode automatique, zéro indique un retour à la génération classique.",
+        "passesHelp": "Le nombre d’appels à chaque modèle pendant la génération mesurée.",
+        "switchLanguage": "Passer en anglais",
+        "autoNote": "Le mode automatique réutilise le texte déjà lu. Baguette revient à la génération classique en l’absence de suite utile.",
+        "draftNote": "Le brouillon expérimental est chargé à la demande et peut ralentir la génération.",
+        "infoError": "Impossible de lire les informations des modèles.",
+        "comparisonError": "La comparaison a échoué. Vérifiez que le serveur local est lancé.",
+        "sameTokens": "Mêmes tokens générés",
+        "fallbackTitle": "Baguette seul · repli automatique",
+        "noBlocks": "Aucun bloc réutilisé",
+        "fallbackNote": "Les deux essais utilisent la génération classique. Le ratio reflète la variation des mesures.",
+        "lookupTitle": "Baguette · réutilisation du texte",
+        "draftTitle": "Baguette + brouillon entraîné",
+        "speedGain": "Plus rapide sur cet essai",
+        "noSpeedGain": "Aucun gain sur cet essai",
+        "reuseFound": "Répétition détectée pendant la génération.",
+        "reuseNote": "Baguette a vérifié des blocs copiés dans le texte.",
+        "reducedBlock": "bloc avec un seul contrôle préalable.",
+        "reducedBlocks": "blocs avec un seul contrôle préalable.",
+        "draftRatio": "Débit avec brouillon divisé par celui de Baguette seul.",
+        "comparisonTime": "La comparaison complète a pris {time}, avec l’échauffement et les deux essais.",
+        "defaultPrompt": "Bonjour, je suis",
+        "examplePrompt": "Recopie exactement ce texte :\nLa bibliothèque ouvre à neuf heures. Les lecteurs peuvent emprunter trois livres pour deux semaines. Le retour des livres se fait à l'accueil.\nTexte recopié :\nLa bibliothèque ouvre"
+      }
+    };
+
     const byId = id => document.getElementById(id);
-    const number = (value, digits = 2) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: digits }).format(value);
-    const seconds = value => `${number(value, 3)} s`;
-    const tps = value => `${number(value)} tokens/s`;
+    const languageButton = byId('language-toggle');
+    const form = byId('form');
+    let language = 'en';
+    try {
+      if (localStorage.getItem('specdec-language') === 'fr') language = 'fr';
+    } catch {
+      // The switch still works if storage is unavailable.
+    }
+
+    const t = key => copy[language][key];
+    const number = (value, digits = 2) => new Intl.NumberFormat(
+      language === 'fr' ? 'fr-FR' : 'en-US', { maximumFractionDigits: digits }
+    ).format(value);
+    const seconds = value => number(value, 3) + ' s';
+    const tps = value => number(value) + ' tokens/s';
+    const percent = value => new Intl.NumberFormat(
+      language === 'fr' ? 'fr-FR' : 'en-US', { style: 'percent', maximumFractionDigits: 1 }
+    ).format(value);
 
     const docsDialog = byId('docs-dialog');
     byId('open-docs').addEventListener('click', () => docsDialog.showModal());
     byId('close-docs').addEventListener('click', () => docsDialog.close());
-    let cacheAvailable = true;
+
+    let modelInfo = null;
+    let modelInfoFailed = false;
+    let comparison = null;
+    let requestError = null;
+    let running = false;
+
+    function renderDevice() {
+      byId('device').textContent = modelInfo
+        ? 'Baguette ' + number(modelInfo.target_parameters / 1e6, 1) + ' M · ' + modelInfo.device.toUpperCase()
+        : t(modelInfoFailed ? 'infoError' : 'loadingModels');
+    }
+
+    function renderStrategyNote() {
+      byId('strategy-note').textContent = t(byId('strategy').value === 'auto' ? 'autoNote' : 'draftNote');
+    }
+
+    function renderError() {
+      if (!requestError) {
+        byId('error').hidden = true;
+        return;
+      }
+      byId('error').textContent = (language === 'fr' ? requestError.error_fr : requestError.error)
+        || t('comparisonError');
+      byId('error').hidden = false;
+    }
+
+    function renderResults() {
+      if (!comparison) return;
+      const { baseline, speculative, execution, greedy, same_tokens, request_seconds } = comparison;
+      byId('result-note').textContent = t(greedy ? 'greedy' : 'sampling') + (same_tokens ? ' · ' + t('sameTokens') : '');
+      byId('speedup').textContent = number(speculative.speedup) + '×';
+      if (execution === 'target') {
+        byId('spec-title').textContent = t('fallbackTitle');
+        byId('speed-label').textContent = t('noBlocks');
+        byId('speed-note').textContent = t('fallbackNote');
+      } else {
+        byId('spec-title').textContent = t(execution === 'lookup' ? 'lookupTitle' : 'draftTitle');
+        byId('speed-label').textContent = t(speculative.speedup > 1 ? 'speedGain' : 'noSpeedGain');
+        const notes = [];
+        if (execution === 'lookup') {
+          if (speculative.discovered_reuse) notes.push(t('reuseFound'));
+          notes.push(t('reuseNote'));
+          const count = speculative.adaptive_blocks;
+          if (count) notes.push(number(count) + ' ' + t(count === 1 ? 'reducedBlock' : 'reducedBlocks'));
+        } else {
+          notes.push(t('draftRatio'));
+        }
+        byId('speed-note').textContent = notes.join(' ');
+      }
+      for (const [prefix, result] of [['baseline', baseline], ['spec', speculative]]) {
+        byId(prefix + '-text').textContent = result.text;
+        byId(prefix + '-tps').textContent = tps(result.tokens_per_second);
+        byId(prefix + '-first').textContent = seconds(result.time_to_first_token);
+        byId(prefix + '-total').textContent = seconds(result.total_seconds);
+        byId(prefix + '-count').textContent = number(result.generated_tokens, 0);
+      }
+      byId('spec-accept').textContent = speculative.proposed_tokens ? percent(speculative.acceptance_rate) : '—';
+      byId('spec-blocks').textContent = number(speculative.verification_blocks, 0);
+      byId('spec-passes').textContent = [
+        speculative.target_forward_passes, speculative.draft_forward_passes
+      ].map(value => number(value, 0)).join(' / ');
+      byId('request-note').textContent = t('comparisonTime').replace('{time}', seconds(request_seconds));
+    }
+
+    function renderLanguage() {
+      document.documentElement.lang = language;
+      languageButton.setAttribute('aria-label', t('switchLanguage'));
+      languageButton.querySelectorAll('[data-language]').forEach(label => {
+        label.toggleAttribute('data-current', label.dataset.language === language);
+      });
+      document.querySelectorAll('[data-copy]').forEach(el => {
+        el.textContent = t(el.dataset.copy);
+      });
+      byId('submit').textContent = t(running ? 'generating' : 'compare');
+      renderDevice();
+      renderStrategyNote();
+      renderError();
+      renderResults();
+    }
+
+    languageButton.addEventListener('click', () => {
+      language = language === 'en' ? 'fr' : 'en';
+      try {
+        localStorage.setItem('specdec-language', language);
+      } catch {
+        // Storage can be disabled independently of the UI.
+      }
+      renderLanguage();
+    });
 
     function updateStrategy(resetLength = false) {
       const auto = byId('strategy').value === 'auto';
-      byId('cache').disabled = auto || !cacheAvailable;
+      byId('cache').disabled = auto || modelInfo?.cache_supported === false;
       if (auto) byId('cache').checked = true;
       byId('draft-length').min = auto ? 3 : 1;
       if (resetLength) byId('draft-length').value = auto ? 8 : 2;
-      byId('strategy-note').textContent = auto
-        ? 'Automatique réutilise le texte sans petit modèle. Sans suite fiable, Baguette continue seul.'
-        : 'Expérimental : le petit modèle est chargé à la demande. Il peut ralentir la génération.';
+      renderStrategyNote();
     }
     byId('strategy').addEventListener('change', () => updateStrategy(true));
     byId('copy-example').addEventListener('click', () => {
-      byId('prompt').value = "Recopie exactement ce texte :\nLa bibliothèque ouvre à neuf heures. Les lecteurs peuvent emprunter trois livres pour deux semaines. Le retour des livres se fait à l'accueil.\nTexte recopié :\nLa bibliothèque ouvre";
+      byId('prompt').value = t('examplePrompt');
       byId('strategy').value = 'auto';
       updateStrategy(true);
-      byId('results').hidden = true;
+      clearResults();
       byId('prompt').focus();
     });
-    byId('form').addEventListener('input', () => { byId('results').hidden = true; });
-    byId('form').addEventListener('change', () => { byId('results').hidden = true; });
+
+    function clearResults() {
+      comparison = null;
+      requestError = null;
+      byId('results').hidden = true;
+      renderError();
+    }
+    form.addEventListener('input', clearResults);
+    form.addEventListener('change', clearResults);
 
     function updateMode() {
       const greedy = byId('mode').value === 'greedy';
@@ -239,29 +523,33 @@
     }
     byId('mode').addEventListener('change', updateMode);
 
-    fetch('/api/info').then(async response => {
-      if (!response.ok) throw new Error('Impossible de lire les informations des modèles');
-      const info = await response.json();
-      byId('device').textContent = `Baguette ${number(info.target_parameters / 1e6, 1)} M · ${info.device.toUpperCase()}`;
-      cacheAvailable = info.cache_supported;
-      byId('strategy').querySelector('option[value="draft"]').disabled = !info.draft_available;
-      byId('strategy').querySelector('option[value="auto"]').disabled = !info.cache_supported;
-      if (!info.cache_supported) byId('strategy').value = 'draft';
-      byId('cache').checked = info.cache_supported;
-      byId('cache').disabled = !info.cache_supported;
-      byId('top-k').max = info.vocab_size;
-      byId('top-k').value = Math.min(20, info.vocab_size);
-      updateStrategy();
-    }).catch(error => { byId('device').textContent = error.message; });
+    byId('prompt').value = t('defaultPrompt');
+    renderLanguage();
 
-    byId('form').addEventListener('submit', async event => {
+    fetch('/api/info').then(async response => {
+      if (!response.ok) throw new Error();
+      modelInfo = await response.json();
+      renderDevice();
+      byId('strategy').querySelector('option[value="draft"]').disabled = !modelInfo.draft_available;
+      byId('strategy').querySelector('option[value="auto"]').disabled = !modelInfo.cache_supported;
+      if (!modelInfo.cache_supported) byId('strategy').value = 'draft';
+      byId('cache').checked = modelInfo.cache_supported;
+      byId('top-k').max = modelInfo.vocab_size;
+      byId('top-k').value = Math.min(20, modelInfo.vocab_size);
+      updateStrategy();
+    }).catch(() => {
+      modelInfoFailed = true;
+      renderDevice();
+    });
+
+    form.addEventListener('submit', async event => {
       event.preventDefault();
-      byId('error').hidden = true;
-      byId('results').hidden = true;
+      clearResults();
+      running = true;
       byId('progress').hidden = false;
-      const controls = Array.from(byId('form').querySelectorAll('input, select, textarea, button'), el => [el, el.disabled]);
+      byId('submit').textContent = t('generating');
+      const controls = Array.from(form.querySelectorAll('input, select, textarea, button'), el => [el, el.disabled]);
       controls.forEach(([el]) => { el.disabled = true; });
-      byId('submit').textContent = 'Calcul en cours…';
       const payload = {
         prompt: byId('prompt').value,
         mode: byId('mode').value,
@@ -280,42 +568,22 @@
           body: JSON.stringify(payload)
         });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'La comparaison a échoué');
-        byId('results').hidden = false;
-        byId('result-note').textContent = `${data.greedy ? 'Greedy' : 'Échantillonnage'}${data.same_tokens ? ' · mêmes tokens vérifiés' : ''}`;
-        byId('speedup').textContent = `${number(data.speculative.speedup)}×`;
-        if (data.execution === 'target') {
-          byId('spec-title').textContent = 'Baguette seul · repli automatique';
-          byId('speed-label').textContent = 'Aucun bloc réutilisé';
-          byId('speed-note').textContent = 'Étapes classiques uniquement. Le ratio reflète la variation des deux mesures.';
+        if (response.ok) {
+          comparison = data;
+          renderResults();
+          byId('results').hidden = false;
         } else {
-          byId('spec-title').textContent = data.execution === 'lookup' ? 'Baguette · réutilisation du texte' : 'Baguette + brouillon entraîné';
-          byId('speed-label').textContent = data.speculative.speedup > 1 ? 'Accélération mesurée' : 'Pas de gain sur cet essai';
-          byId('speed-note').textContent = data.execution === 'lookup'
-            ? `${data.speculative.discovered_reuse ? 'Répétition détectée pendant la génération. ' : ''}Texte réutilisé, aucun petit modèle.${data.speculative.adaptive_blocks ? ` ${data.speculative.adaptive_blocks} ${data.speculative.adaptive_blocks > 1 ? 'blocs' : 'bloc'} avec contrôle préalable réduit.` : ''}`
-            : 'Débit avec brouillon / débit de Baguette seul.';
+          requestError = data;
+          renderError();
         }
-        byId('baseline-text').textContent = data.baseline.text;
-        byId('spec-text').textContent = data.speculative.text;
-        byId('baseline-tps').textContent = tps(data.baseline.tokens_per_second);
-        byId('baseline-first').textContent = seconds(data.baseline.time_to_first_token);
-        byId('baseline-total').textContent = seconds(data.baseline.total_seconds);
-        byId('baseline-count').textContent = data.baseline.generated_tokens;
-        byId('spec-tps').textContent = tps(data.speculative.tokens_per_second);
-        byId('spec-first').textContent = seconds(data.speculative.time_to_first_token);
-        byId('spec-total').textContent = seconds(data.speculative.total_seconds);
-        byId('spec-count').textContent = data.speculative.generated_tokens;
-        byId('spec-accept').textContent = data.speculative.proposed_tokens ? `${number(data.speculative.acceptance_rate * 100, 1)} %` : '—';
-        byId('spec-blocks').textContent = data.speculative.verification_blocks;
-        byId('spec-passes').textContent = `${data.speculative.target_forward_passes} / ${data.speculative.draft_forward_passes}`;
-        byId('request-note').textContent = `Comparaison complète : ${seconds(data.request_seconds)}, échauffement et deux méthodes inclus.`;
-      } catch (error) {
-        byId('error').textContent = error.message;
-        byId('error').hidden = false;
+      } catch {
+        requestError = {};
+        renderError();
       } finally {
+        running = false;
         byId('progress').hidden = true;
         controls.forEach(([el, disabled]) => { el.disabled = disabled; });
-        byId('submit').textContent = 'Comparer';
+        byId('submit').textContent = t('compare');
       }
     });
   </script>
