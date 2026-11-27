@@ -37,6 +37,8 @@ python scripts/web_ui.py --baguette-source ../LLM
 
 Open [localhost:8765](http://127.0.0.1:8765/). For a first run, keep **Automatic** and a block size of **8 tokens**, then choose **Copy example** and click **Compare**. **Documentation** explains the settings and results. Use **FR / EN** to switch the interface language.
 
+Open **Advanced settings** to change the block size or sampling settings. After a run, **Benchmark details** shows tokens per second, time to first token, and model calls.
+
 The server selects MPS, CUDA, or CPU based on the available hardware. On MPS it prepares common block sizes before printing `Interface ready`. It loads the nano draft when that mode is selected.
 
 To use a different checkpoint or tokenizer, pass their paths explicitly.

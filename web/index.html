@@ -13,42 +13,41 @@
       --muted: #9a9d9f;
       --line: #2c2e30;
       --accent: #f0f0ef;
-      --accent-light: #1b1d1e;
       --danger: #eeaaa3;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.5; }
     button, input, select, textarea { font: inherit; }
-    .shell { max-width: 1120px; margin: 0 auto; padding: 0 28px 72px; }
+    .shell { max-width: 900px; margin: 0 auto; padding: 0 28px 48px; }
     header { border-bottom: 1px solid var(--line); background: var(--surface); }
-    .header-inner { max-width: 1120px; margin: 0 auto; padding: 17px 28px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .header-inner { max-width: 900px; margin: 0 auto; padding: 17px 28px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
     .brand { font-size: 15px; font-weight: 700; letter-spacing: -.02em; }
     .header-actions { display: flex; align-items: center; gap: 18px; }
     .language-toggle { white-space: nowrap; }
     .language-toggle span { color: var(--muted); }
     .language-toggle [data-current] { color: var(--ink); font-weight: 700; }
     .device { color: var(--muted); font-size: 12px; text-align: right; }
-    .hero { padding: 42px 0 25px; }
-    h1 { font-size: clamp(28px, 4vw, 36px); line-height: 1.14; letter-spacing: -.035em; margin: 0 0 10px; font-weight: 650; }
+    .hero { padding: 28px 0 17px; }
+    h1 { font-size: clamp(26px, 4vw, 32px); line-height: 1.14; letter-spacing: -.035em; margin: 0 0 6px; font-weight: 650; }
     .hero p { color: var(--muted); max-width: 690px; margin: 0; font-size: 15px; }
     .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
-    .form-card { padding: 24px; }
-    .section-heading { margin: 0 0 19px; font-size: 16px; letter-spacing: -.01em; }
+    .form-card { padding: 20px; }
     .prompt-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
     .prompt-heading label { margin: 0; }
-    .strategy-note { margin: 17px 0 0; color: var(--muted); font-size: 13px; }
+    .note { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
     label { display: block; color: var(--ink); font-weight: 600; font-size: 13px; margin-bottom: 8px; }
     textarea, input[type="number"], select { width: 100%; background: #0c0d0e; border: 1px solid #393c3e; border-radius: 5px; color: var(--ink); outline: none; }
     textarea:focus, input:focus, select:focus { border-color: #a8abad; box-shadow: 0 0 0 2px #26292a; }
     textarea { min-height: 96px; resize: vertical; padding: 13px 14px; }
     input[type="number"], select { height: 42px; padding: 0 11px; }
-    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-top: 21px; }
-    .form-bottom { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 24px; margin-top: 22px; border-top: 1px solid var(--line); }
+    .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: end; gap: 14px; margin-top: 12px; }
+    .advanced { margin-top: 14px; padding-top: 4px; border-top: 1px solid var(--line); }
+    summary { cursor: pointer; padding: 8px 0; color: var(--ink); font-size: 14px; }
+    summary:focus-visible { outline: 2px solid #a8abad; outline-offset: 3px; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 4px 0 14px; }
     .check { display: flex; align-items: center; gap: 9px; margin: 0; font-weight: 500; cursor: pointer; }
     .check input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
-    .actions { display: flex; align-items: center; gap: 15px; }
-    .hint { color: var(--muted); font-size: 12px; }
     button { border: 0; border-radius: 5px; color: #111; background: var(--accent); font-weight: 650; padding: 11px 18px; min-height: 43px; cursor: pointer; }
     button:hover { background: #d8d8d7; }
     button:disabled { opacity: .6; cursor: wait; }
@@ -58,24 +57,27 @@
     input:disabled { background: #1a1c1d; color: #777b7d; }
     .message { margin: 18px 0 0; padding: 12px 14px; border-radius: 5px; font-size: 14px; }
     .message.error { border: 1px solid #704843; color: var(--danger); background: #1e1514; }
-    .message.progress { border: 1px solid var(--line); color: var(--accent); background: var(--accent-light); }
-    .results { margin-top: 34px; }
-    .results-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; margin-bottom: 16px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .results { margin-top: 21px; }
+    .results-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 10px; }
     .results-head h2 { margin: 0; font-size: 22px; letter-spacing: -.03em; }
     .results-head p { color: var(--muted); font-size: 13px; margin: 0; }
-    .summary { display: flex; align-items: center; gap: 24px; padding: 20px 25px; margin-bottom: 16px; }
-    .speed { font-size: 32px; line-height: 1; font-weight: 700; letter-spacing: -.04em; color: var(--ink); white-space: nowrap; }
-    .summary strong { display: block; font-size: 14px; margin-bottom: 3px; }
-    .summary span { color: var(--muted); font-size: 13px; }
-    .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .panel { padding: 23px; min-width: 0; }
-    .panel-title { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 16px; }
-    .panel h3 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
-    .generated { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); background: #0c0d0e; border-radius: 5px; padding: 15px; min-height: 170px; max-height: 420px; overflow-y: auto; font-size: 14px; line-height: 1.65; }
-    dl { display: grid; grid-template-columns: 1fr auto; gap: 9px 12px; margin: 18px 0 0; font-size: 13px; }
-    dt { color: var(--muted); }
-    dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
-    footer { color: var(--muted); font-size: 12px; margin-top: 26px; }
+    .summary { padding: 16px 20px; }
+    .metrics-overview { display: flex; gap: 12px 20px; flex-wrap: wrap; margin: 0; }
+    .metrics-overview > div { flex: 1 1 120px; }
+    .metrics-overview dt { font-size: 13px; color: var(--muted); }
+    .metrics-overview dd { margin: 4px 0 0; font-size: 25px; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .metrics-overview .speed { font-weight: 750; }
+    .result-disclosure { padding: 0 4px; margin-top: 5px; border-bottom: 1px solid var(--line); }
+    .outputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 12px; }
+    .outputs.shared { grid-template-columns: 1fr; }
+    .outputs h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+    .generated { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); background: #0c0d0e; border-radius: 5px; padding: 11px 13px; max-height: 9rem; overflow: auto; font-size: 14px; line-height: 1.6; }
+    .detail-metrics { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .detail-metrics th, .detail-metrics td { padding: 7px 8px; text-align: start; border-bottom: 1px solid var(--line); }
+    .detail-metrics th[scope="row"] { color: var(--muted); font-weight: 400; }
+    .detail-metrics td { font-variant-numeric: tabular-nums; }
+    .details-body { margin-bottom: 13px; }
     dialog { width: min(660px, calc(100vw - 32px)); max-height: min(82vh, 780px); overflow-y: auto; padding: 25px 27px 27px; color: var(--ink); background: var(--surface); border: 1px solid #414446; border-radius: 8px; }
     dialog::backdrop { background: rgba(0, 0, 0, .78); }
     .docs-head { display: flex; align-items: start; justify-content: space-between; gap: 20px; }
@@ -90,24 +92,19 @@
     [hidden] { display: none !important; }
     @media (max-width: 760px) {
       .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .panels { grid-template-columns: 1fr; }
-      .form-bottom { align-items: flex-start; flex-direction: column; }
-      .actions { width: 100%; justify-content: space-between; }
+      .outputs { grid-template-columns: 1fr; }
     }
     @media (max-width: 480px) {
-      .shell { padding: 0 16px 48px; }
+      .shell { padding: 0 16px 36px; }
       .header-inner { padding: 15px 16px; }
-      .hero { padding-top: 33px; }
-      .form-card, .panel { padding: 18px; }
-      .grid { gap: 14px; }
+      .hero { padding-top: 22px; }
+      .form-card, .summary { padding: 15px; }
+      .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .controls button { grid-column: 1 / -1; }
       .device { display: none; }
       .header-inner { flex-wrap: wrap; gap: 8px; }
       .header-actions { gap: 8px; margin-left: auto; }
       dialog { padding: 20px; }
-      .summary { padding: 18px; }
-      .actions { flex-direction: column; align-items: stretch; }
-      button { width: 100%; }
-      .quiet-button { width: auto; }
     }
   </style>
 </head>
@@ -127,49 +124,78 @@
   <main class="shell">
     <section class="hero">
       <h1 data-copy="title">Speculative decoding</h1>
-      <p data-copy="intro">Compare Baguette alone with speculative decoding using the same generation settings.</p>
+      <p data-copy="intro">Compare Baguette with and without speculative decoding.</p>
     </section>
 
     <form class="card form-card" id="form">
-      <h2 class="section-heading" data-copy="settings">Settings</h2>
       <div class="prompt-heading"><label for="prompt">Prompt</label><button class="quiet-button" id="copy-example" type="button" data-copy="copyExample">Copy example</button></div>
-      <textarea id="prompt" maxlength="4000" required>Once upon a time</textarea>
-      <div class="grid">
+      <textarea id="prompt" rows="4" maxlength="4000" required>Once upon a time</textarea>
+      <div class="controls">
         <div><label for="strategy" data-copy="strategy">Decoding strategy</label><select id="strategy"><option value="auto" data-copy="automatic">Automatic</option><option value="draft" data-copy="draft">Trained draft</option></select></div>
         <div><label for="mode" data-copy="mode">Generation mode</label><select id="mode"><option value="sampling" data-copy="sampling">Sampling</option><option value="greedy" data-copy="greedy">Greedy</option></select></div>
-        <div><label for="max-new-tokens" data-copy="newTokens">New tokens</label><input id="max-new-tokens" type="number" min="1" max="256" value="64" required></div>
-        <div><label for="draft-length" data-copy="blockLength">Block size</label><input id="draft-length" type="number" min="3" max="16" value="8" required></div>
-        <div><label for="seed" data-copy="seed">Seed</label><input id="seed" type="number" min="0" max="4294967295" value="42" required></div>
-        <div><label for="temperature" data-copy="temperature">Temperature</label><input id="temperature" data-sampling type="number" min="0.01" max="10" step="0.01" value="0.5" required></div>
-        <div><label for="top-k">Top-k</label><input id="top-k" data-sampling type="number" min="0" step="1" value="20" required></div>
-        <div><label for="top-p">Top-p</label><input id="top-p" data-sampling type="number" min="0.01" max="1" step="0.01" value="0.95" required></div>
+        <button id="submit" type="submit" data-copy="compare">Compare</button>
       </div>
-      <p class="strategy-note" id="strategy-note"></p>
-      <div class="form-bottom">
+      <p class="note" id="strategy-note" hidden></p>
+      <details class="advanced" id="advanced-settings">
+        <summary data-copy="advanced">Advanced settings</summary>
+        <div class="grid">
+          <div><label for="max-new-tokens" data-copy="newTokens">New tokens</label><input id="max-new-tokens" type="number" min="1" max="256" value="64" required></div>
+          <div><label for="draft-length" data-copy="blockLength">Block size</label><input id="draft-length" type="number" min="3" max="16" value="8" required></div>
+          <div><label for="seed" data-copy="seed">Seed</label><input id="seed" type="number" min="0" max="4294967295" value="42" required></div>
+          <div><label for="temperature" data-copy="temperature">Temperature</label><input id="temperature" data-sampling type="number" min="0.01" max="10" step="0.01" value="0.5" required></div>
+          <div><label for="top-k">Top-k</label><input id="top-k" data-sampling type="number" min="0" step="1" value="20" required></div>
+          <div><label for="top-p">Top-p</label><input id="top-p" data-sampling type="number" min="0.01" max="1" step="0.01" value="0.95" required></div>
+        </div>
         <label class="check" for="cache"><input id="cache" type="checkbox" checked><span data-copy="cache">Use the attention cache</span></label>
-        <div class="actions"><span class="hint" data-copy="timingHint">Timings start after model loading.</span><button id="submit" type="submit" data-copy="compare">Compare</button></div>
-      </div>
+      </details>
     </form>
 
     <p class="message error" id="error" role="alert" hidden></p>
-    <p class="message progress" id="progress" role="status" hidden data-copy="generating">Generating…</p>
+    <p class="sr-only" id="progress" role="status" hidden data-copy="generating">Generating…</p>
 
     <section class="results" id="results" hidden aria-live="polite">
       <div class="results-head"><h2 data-copy="results">Results</h2><p id="result-note"></p></div>
-      <div class="card summary"><div class="speed" id="speedup"></div><div><strong id="speed-label"></strong><span id="speed-note"></span></div></div>
-      <div class="panels">
-        <article class="card panel">
-          <div class="panel-title"><h3 data-copy="baseline">Baguette alone</h3></div>
-          <div class="generated" id="baseline-text"></div>
-          <dl><dt data-copy="rate">Generation speed</dt><dd id="baseline-tps"></dd><dt data-copy="firstToken">Time to first token</dt><dd id="baseline-first"></dd><dt data-copy="duration">Generation time</dt><dd id="baseline-total"></dd><dt data-copy="generatedTokens">Tokens generated</dt><dd id="baseline-count"></dd></dl>
-        </article>
-        <article class="card panel">
-          <div class="panel-title"><h3 id="spec-title" data-copy="automaticTitle">Baguette · Automatic</h3></div>
-          <div class="generated" id="spec-text"></div>
-          <dl><dt data-copy="rate">Generation speed</dt><dd id="spec-tps"></dd><dt data-copy="firstToken">Time to first token</dt><dd id="spec-first"></dd><dt data-copy="duration">Generation time</dt><dd id="spec-total"></dd><dt data-copy="generatedTokens">Tokens generated</dt><dd id="spec-count"></dd><dt data-copy="accepted">Proposals accepted</dt><dd id="spec-accept"></dd><dt data-copy="blocks">Blocks verified</dt><dd id="spec-blocks"></dd><dt data-copy="passes">Target / draft model calls</dt><dd id="spec-passes"></dd></dl>
-        </article>
+      <div class="card summary">
+        <dl class="metrics-overview">
+          <div><dt data-copy="baseline">Baguette alone</dt><dd id="baseline-total"></dd></div>
+          <div><dt id="spec-title"></dt><dd id="spec-total"></dd></div>
+          <div id="speed-metric"><dt data-copy="relative">Relative speed</dt><dd class="speed" id="speedup"></dd></div>
+        </dl>
+        <p class="note" id="speed-note"></p>
       </div>
-      <footer><span data-copy="resultFooter">The speed gain depends on how much text can be reused. Baguette still chooses the output tokens.</span> <span id="request-note"></span></footer>
+      <details class="result-disclosure" open>
+        <summary data-copy="output">Generated text</summary>
+        <div class="outputs" id="outputs">
+          <section id="baseline-output">
+            <h3 data-copy="baseline">Baguette alone</h3>
+            <div class="generated" id="baseline-text"></div>
+          </section>
+          <section>
+            <h3 id="spec-output-title"></h3>
+            <div class="generated" id="spec-text"></div>
+          </section>
+        </div>
+      </details>
+      <details class="result-disclosure" id="benchmark-details">
+        <summary data-copy="benchmarkDetails">Benchmark details</summary>
+        <div class="details-body">
+          <table class="detail-metrics">
+            <thead>
+              <tr><td></td><th scope="col" data-copy="baseline">Baguette alone</th><th scope="col" id="spec-metrics-title"></th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row" data-copy="rate">Generation speed</th><td id="baseline-tps"></td><td id="spec-tps"></td></tr>
+              <tr><th scope="row" data-copy="firstToken">Time to first token</th><td id="baseline-first"></td><td id="spec-first"></td></tr>
+              <tr><th scope="row" data-copy="generatedTokens">Tokens generated</th><td id="baseline-count"></td><td id="spec-count"></td></tr>
+              <tr><th scope="row" data-copy="accepted">Proposals accepted</th><td>—</td><td id="spec-accept"></td></tr>
+              <tr><th scope="row" data-copy="blocks">Blocks verified</th><td>—</td><td id="spec-blocks"></td></tr>
+              <tr><th scope="row" data-copy="passes">Target / draft model calls</th><td>—</td><td id="spec-passes"></td></tr>
+            </tbody>
+          </table>
+          <p class="note" id="verification-note"></p>
+          <p class="note" id="request-note"></p>
+        </div>
+      </details>
     </section>
   </main>
   <dialog id="docs-dialog" aria-labelledby="docs-title">
@@ -192,7 +218,7 @@
         <dt data-copy="topK">Top-k</dt><dd data-copy="topKHelp">Limits sampling to the k most likely tokens. Set it to 0 to disable the filter.</dd>
         <dt data-copy="topP">Top-p</dt><dd data-copy="topPHelp">Keeps the most likely tokens until their cumulative probability reaches p. Set it to 1 to disable the filter.</dd>
         <dt data-copy="cacheHelp">Attention cache</dt><dd data-copy="cacheHelpHelp">Reuses computations from earlier tokens. Automatic mode requires it. The cache supports Baguette models without DeltaNet layers.</dd>
-        <dt data-copy="compare">Compare</dt><dd data-copy="compareHelp">Runs both methods with the same prompt and settings. The server prepares block sizes at startup and runs a short warmup before each comparison. The results show generation time and the full comparison time.</dd>
+        <dt data-copy="compare">Compare</dt><dd data-copy="compareHelp">Runs both methods with the same prompt and settings. The results show generation time. Open Benchmark details for the full comparison time, which includes warmup and both runs.</dd>
       </dl>
     </section>
     <section class="docs-section">
@@ -215,7 +241,7 @@
         "loadingModels": "Loading models…",
         "docs": "Documentation",
         "title": "Speculative decoding",
-        "intro": "Compare Baguette alone with speculative decoding using the same generation settings.",
+        "intro": "Compare Baguette with and without speculative decoding.",
         "settings": "Settings",
         "copyExample": "Copy example",
         "strategy": "Decoding strategy",
@@ -229,12 +255,10 @@
         "seed": "Seed",
         "temperature": "Temperature",
         "cache": "Use the attention cache",
-        "timingHint": "Timings start after model loading.",
         "compare": "Compare",
         "generating": "Generating…",
         "results": "Results",
         "baseline": "Baguette alone",
-        "automaticTitle": "Baguette · Automatic",
         "rate": "Generation speed",
         "firstToken": "Time to first token",
         "duration": "Generation time",
@@ -245,7 +269,6 @@
         "close": "Close",
         "readResults": "Reading the results",
         "docsIntro": "Both runs use the same Baguette model and generation settings. The comparison measures how fast each run produces text.",
-        "resultFooter": "The speed gain depends on how much text can be reused. Baguette still chooses the output tokens.",
         "prompt": "Prompt",
         "promptHelp": "The text Baguette starts from.",
         "strategyHelp": "Automatic looks for continuations in the prompt or generated text. Baguette checks every token, including when it can verify a block after the first match in Greedy mode. A rejected Greedy block restores a second check until a full block is accepted. In Sampling mode, two complete blocks must be accepted before the engine switches to one preliminary check. Trained draft uses a small model to propose tokens and can be slower.",
@@ -261,7 +284,7 @@
         "topPHelp": "Keeps the most likely tokens until their cumulative probability reaches p. Set it to 1 to disable the filter.",
         "cacheHelp": "Attention cache",
         "cacheHelpHelp": "Reuses computations from earlier tokens. Automatic mode requires it. The cache supports Baguette models without DeltaNet layers.",
-        "compareHelp": "Runs both methods with the same prompt and settings. The server prepares block sizes at startup and runs a short warmup before each comparison. The results show generation time and the full comparison time.",
+        "compareHelp": "Runs both methods with the same prompt and settings. The results show generation time. Open Benchmark details for the full comparison time, which includes warmup and both runs.",
         "relative": "Relative speed",
         "relativeHelp": "The selected method’s generation speed divided by Baguette’s speed alone. At 2×, the selected method generates twice as many tokens per second.",
         "rateHelp": "The number of generated tokens per second, after loading the models.",
@@ -272,32 +295,34 @@
         "blocksHelp": "The number of blocks Baguette verified. In Automatic mode, zero means it fell back to standard decoding.",
         "passesHelp": "The number of calls to each model during the measured generation.",
         "switchLanguage": "Switch to French",
-        "autoNote": "Automatic reuses text already seen. Baguette falls back to standard decoding when it finds no useful continuation.",
         "draftNote": "The experimental draft loads on demand and can slow down generation.",
         "infoError": "Could not read model information.",
         "comparisonError": "Comparison failed. Check that the local server is running.",
-        "sameTokens": "Matching output tokens",
-        "fallbackTitle": "Baguette alone · fallback",
+        "sameTokens": "Same output",
+        "fallbackTitle": "Automatic fallback",
         "noBlocks": "No blocks reused",
-        "fallbackNote": "Both runs used standard decoding. The ratio reflects timing variation.",
-        "lookupTitle": "Baguette · text reuse",
-        "draftTitle": "Baguette + trained draft",
+        "fallbackNote": "No blocks reused. Both runs used standard decoding.",
+        "lookupTitle": "With SpecDec",
+        "draftTitle": "With trained draft",
         "speedGain": "Faster in this run",
-        "noSpeedGain": "No speed gain in this run",
+        "noSpeedGain": "Slower in this run",
         "reuseFound": "Repetition detected during generation.",
-        "reuseNote": "Baguette verified blocks copied from the text.",
         "reducedBlock": "block used one preliminary check.",
         "reducedBlocks": "blocks used one preliminary check.",
-        "draftRatio": "Generation speed with the draft divided by Baguette alone.",
         "comparisonTime": "Full comparison took {time}, including warmup and both runs.",
         "defaultPrompt": "Once upon a time",
-        "examplePrompt": "Copy this text exactly:\nThe library opens at nine. Readers can borrow three books for two weeks. Return the books at the front desk.\nCopied text:\nThe library opens"
+        "examplePrompt": "Copy this text exactly:\nThe library opens at nine. Readers can borrow three books for two weeks. Return the books at the front desk.\nCopied text:\nThe library opens",
+        "advanced": "Advanced settings",
+        "output": "Generated text",
+        "benchmarkDetails": "Benchmark details",
+        "differentTokens": "Different outputs",
+        "nearTie": "About the same speed in this run"
       },
       "fr": {
         "loadingModels": "Chargement des modèles…",
         "docs": "Documentation",
         "title": "Décodage spéculatif",
-        "intro": "Comparez Baguette seul au décodage spéculatif avec les mêmes réglages.",
+        "intro": "Comparez Baguette avec et sans décodage spéculatif.",
         "settings": "Réglages",
         "copyExample": "Exemple de copie",
         "strategy": "Stratégie de décodage",
@@ -311,12 +336,10 @@
         "seed": "Graine",
         "temperature": "Température",
         "cache": "Utiliser le cache d’attention",
-        "timingHint": "Temps mesurés après chargement des modèles.",
         "compare": "Comparer",
         "generating": "Génération en cours…",
         "results": "Résultats",
         "baseline": "Baguette seul",
-        "automaticTitle": "Baguette · automatique",
         "rate": "Débit",
         "firstToken": "Temps avant le premier token",
         "duration": "Durée de génération",
@@ -327,7 +350,6 @@
         "close": "Fermer",
         "readResults": "Lire les résultats",
         "docsIntro": "Les deux générations utilisent le même modèle Baguette et les mêmes réglages. La comparaison mesure leur vitesse de génération.",
-        "resultFooter": "Le gain dépend du texte réutilisable. Baguette continue de choisir les tokens générés.",
         "prompt": "Prompt",
         "promptHelp": "Le texte à partir duquel Baguette génère.",
         "strategyHelp": "Automatique cherche des suites dans le prompt ou le texte généré. Baguette vérifie chaque token, y compris lorsqu’un bloc est vérifié dès le premier token confirmé en mode Greedy. Un bloc rejeté rétablit un deuxième contrôle jusqu’à l’acceptation d’un bloc entier. En échantillonnage, deux blocs entiers doivent être acceptés avant de passer à un seul contrôle préalable. Brouillon entraîné utilise un petit modèle pour proposer des tokens et peut ralentir la génération.",
@@ -343,7 +365,7 @@
         "topPHelp": "Conserve les tokens les plus probables jusqu’à atteindre une probabilité cumulée p. La valeur 1 désactive le filtre.",
         "cacheHelp": "Cache d’attention",
         "cacheHelpHelp": "Réutilise les calculs des tokens précédents. Il est obligatoire en mode automatique. Le cache prend en charge les modèles Baguette sans couches DeltaNet.",
-        "compareHelp": "Lance les deux méthodes avec le même prompt et les mêmes réglages. Le serveur prépare les tailles de bloc au démarrage, puis effectue un court échauffement avant chaque comparaison. Les résultats indiquent le temps de génération et le temps total de comparaison.",
+        "compareHelp": "Lance les deux méthodes avec le même prompt et les mêmes réglages. Les résultats indiquent le temps de génération. Ouvrez Détails du benchmark pour la durée totale, qui comprend l’échauffement et les deux essais.",
         "relative": "Vitesse relative",
         "relativeHelp": "Le débit de la méthode choisie divisé par celui de Baguette seul. À 2×, la méthode produit deux fois plus de tokens par seconde.",
         "rateHelp": "Le nombre de tokens générés par seconde, après chargement des modèles.",
@@ -354,26 +376,28 @@
         "blocksHelp": "Le nombre de blocs vérifiés par Baguette. En mode automatique, zéro indique un retour à la génération classique.",
         "passesHelp": "Le nombre d’appels à chaque modèle pendant la génération mesurée.",
         "switchLanguage": "Passer en anglais",
-        "autoNote": "Le mode automatique réutilise le texte déjà lu. Baguette revient à la génération classique en l’absence de suite utile.",
         "draftNote": "Le brouillon expérimental est chargé à la demande et peut ralentir la génération.",
         "infoError": "Impossible de lire les informations des modèles.",
         "comparisonError": "La comparaison a échoué. Vérifiez que le serveur local est lancé.",
-        "sameTokens": "Mêmes tokens générés",
-        "fallbackTitle": "Baguette seul · repli automatique",
+        "sameTokens": "Même texte généré",
+        "fallbackTitle": "Repli automatique",
         "noBlocks": "Aucun bloc réutilisé",
-        "fallbackNote": "Les deux essais utilisent la génération classique. Le ratio reflète la variation des mesures.",
-        "lookupTitle": "Baguette · réutilisation du texte",
-        "draftTitle": "Baguette + brouillon entraîné",
+        "fallbackNote": "Aucun bloc réutilisé. Les deux essais utilisent la génération classique.",
+        "lookupTitle": "Avec SpecDec",
+        "draftTitle": "Avec le brouillon entraîné",
         "speedGain": "Plus rapide sur cet essai",
-        "noSpeedGain": "Aucun gain sur cet essai",
+        "noSpeedGain": "Plus lent sur cet essai",
         "reuseFound": "Répétition détectée pendant la génération.",
-        "reuseNote": "Baguette a vérifié des blocs copiés dans le texte.",
         "reducedBlock": "bloc avec un seul contrôle préalable.",
         "reducedBlocks": "blocs avec un seul contrôle préalable.",
-        "draftRatio": "Débit avec brouillon divisé par celui de Baguette seul.",
         "comparisonTime": "La comparaison complète a pris {time}, avec l’échauffement et les deux essais.",
         "defaultPrompt": "Bonjour, je suis",
-        "examplePrompt": "Recopie exactement ce texte :\nLa bibliothèque ouvre à neuf heures. Les lecteurs peuvent emprunter trois livres pour deux semaines. Le retour des livres se fait à l'accueil.\nTexte recopié :\nLa bibliothèque ouvre"
+        "examplePrompt": "Recopie exactement ce texte :\nLa bibliothèque ouvre à neuf heures. Les lecteurs peuvent emprunter trois livres pour deux semaines. Le retour des livres se fait à l'accueil.\nTexte recopié :\nLa bibliothèque ouvre",
+        "advanced": "Réglages avancés",
+        "output": "Texte généré",
+        "benchmarkDetails": "Détails du benchmark",
+        "differentTokens": "Textes générés différents",
+        "nearTie": "Vitesse similaire sur cet essai"
       }
     };
 
@@ -414,7 +438,9 @@
     }
 
     function renderStrategyNote() {
-      byId('strategy-note').textContent = t(byId('strategy').value === 'auto' ? 'autoNote' : 'draftNote');
+      const note = byId('strategy-note');
+      note.hidden = byId('strategy').value === 'auto';
+      note.textContent = t('draftNote');
     }
 
     function renderError() {
@@ -429,29 +455,25 @@
 
     function renderResults() {
       if (!comparison) return;
-      const { baseline, speculative, execution, greedy, same_tokens, request_seconds } = comparison;
-      byId('result-note').textContent = t(greedy ? 'greedy' : 'sampling') + (same_tokens ? ' · ' + t('sameTokens') : '');
+      const { baseline, speculative, execution, same_tokens, request_seconds } = comparison;
+      const fallback = execution === 'target';
+      const title = t(fallback ? 'fallbackTitle' : execution === 'lookup' ? 'lookupTitle' : 'draftTitle');
+      byId('result-note').textContent = t(same_tokens ? 'sameTokens' : 'differentTokens');
+      byId('spec-title').textContent = title;
+      byId('spec-metrics-title').textContent = title;
+      byId('speed-metric').hidden = fallback;
       byId('speedup').textContent = number(speculative.speedup) + '×';
-      if (execution === 'target') {
-        byId('spec-title').textContent = t('fallbackTitle');
-        byId('speed-label').textContent = t('noBlocks');
-        byId('speed-note').textContent = t('fallbackNote');
-      } else {
-        byId('spec-title').textContent = t(execution === 'lookup' ? 'lookupTitle' : 'draftTitle');
-        byId('speed-label').textContent = t(speculative.speedup > 1 ? 'speedGain' : 'noSpeedGain');
-        const notes = [];
-        if (execution === 'lookup') {
-          if (speculative.discovered_reuse) notes.push(t('reuseFound'));
-          notes.push(t('reuseNote'));
-          const count = speculative.adaptive_blocks;
-          if (count) notes.push(number(count) + ' ' + t(count === 1 ? 'reducedBlock' : 'reducedBlocks'));
-        } else {
-          notes.push(t('draftRatio'));
-        }
-        byId('speed-note').textContent = notes.join(' ');
-      }
+      const speed = Math.round(speculative.speedup * 100) / 100;
+      byId('speed-note').textContent = t(
+        fallback ? 'fallbackNote' : speed === 1 ? 'nearTie' : speed > 1 ? 'speedGain' : 'noSpeedGain'
+      );
+
+      byId('baseline-output').hidden = same_tokens;
+      byId('spec-output-title').hidden = same_tokens;
+      byId('spec-output-title').textContent = title;
+      byId('outputs').classList.toggle('shared', same_tokens);
       for (const [prefix, result] of [['baseline', baseline], ['spec', speculative]]) {
-        byId(prefix + '-text').textContent = result.text;
+        byId(prefix + '-text').textContent = result.completion ?? result.text;
         byId(prefix + '-tps').textContent = tps(result.tokens_per_second);
         byId(prefix + '-first').textContent = seconds(result.time_to_first_token);
         byId(prefix + '-total').textContent = seconds(result.total_seconds);
@@ -462,6 +484,13 @@
       byId('spec-passes').textContent = [
         speculative.target_forward_passes, speculative.draft_forward_passes
       ].map(value => number(value, 0)).join(' / ');
+
+      const checks = speculative.adaptive_blocks;
+      const notes = [];
+      if (speculative.discovered_reuse) notes.push(t('reuseFound'));
+      if (checks) notes.push(number(checks) + ' ' + t(checks === 1 ? 'reducedBlock' : 'reducedBlocks'));
+      byId('verification-note').textContent = notes.join(' ');
+      byId('verification-note').hidden = notes.length === 0;
       byId('request-note').textContent = t('comparisonTime').replace('{time}', seconds(request_seconds));
     }
 
@@ -501,11 +530,14 @@
     }
     byId('strategy').addEventListener('change', () => updateStrategy(true));
     byId('copy-example').addEventListener('click', () => {
-      byId('prompt').value = t('examplePrompt');
+      const prompt = byId('prompt');
+      prompt.value = t('examplePrompt');
       byId('strategy').value = 'auto';
       updateStrategy(true);
       clearResults();
-      byId('prompt').focus();
+      prompt.focus();
+      prompt.setSelectionRange(0, 0);
+      prompt.scrollTop = 0;
     });
 
     function clearResults() {
@@ -516,6 +548,10 @@
     }
     form.addEventListener('input', clearResults);
     form.addEventListener('change', clearResults);
+    form.addEventListener('invalid', event => {
+      const details = event.target.closest('details');
+      if (details) details.open = true;
+    }, true);
 
     function updateMode() {
       const greedy = byId('mode').value === 'greedy';

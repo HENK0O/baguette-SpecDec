@@ -244,6 +244,7 @@ class ComparisonService:
             "request_seconds": time.perf_counter() - request_start,
             "baseline": {
                 "text": self.tokenizer.decode(ids + baseline.token_ids, skip_special_tokens=False),
+                "completion": self.tokenizer.decode(baseline.token_ids, skip_special_tokens=False),
                 "generated_tokens": len(baseline.token_ids),
                 "tokens_per_second": baseline.tokens_per_second,
                 "time_to_first_token": baseline.time_to_first_token,
@@ -252,6 +253,9 @@ class ComparisonService:
             "speculative": {
                 "text": self.tokenizer.decode(
                     ids + speculative.token_ids, skip_special_tokens=False
+                ),
+                "completion": self.tokenizer.decode(
+                    speculative.token_ids, skip_special_tokens=False
                 ),
                 "generated_tokens": len(speculative.token_ids),
                 "tokens_per_second": speculative.tokens_per_second,

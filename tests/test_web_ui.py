@@ -47,6 +47,8 @@ class WebUITests(unittest.TestCase):
             }
         )
         self.assertEqual(result["baseline"]["text"], result["speculative"]["text"])
+        self.assertEqual(result["baseline"]["completion"], "1 1 1")
+        self.assertEqual(result["speculative"]["completion"], "1 1 1")
         self.assertEqual(result["speculative"]["acceptance_rate"], 0)
         self.assertEqual(result["baseline"]["generated_tokens"], 3)
         self.assertGreater(result["speculative"]["speedup"], 0)
