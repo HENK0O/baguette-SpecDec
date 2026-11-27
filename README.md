@@ -50,20 +50,30 @@ python scripts/web_ui.py \
 
 Arrêter le serveur avec `Ctrl+C`. Si le port est déjà utilisé, fermer l'ancienne instance ou choisir `--port 8766`. Toutes les options sont accessibles avec `--help`.
 
+## Comment le décodage a été accéléré
+
+Le mode **Automatique** utilise le *Prompt Lookup Decoding*. Il indexe les suites du prompt et de la réponse. Quand le texte en cours correspond à un passage déjà vu, Baguette vérifie plusieurs tokens proposés dans un même appel et réutilise le cache d'attention.
+
+1. **Récupérer une autre suite après un écart.** Si la première proposition diffère du token choisi par Baguette, le moteur ajoute ce token confirmé à sa recherche. Il peut ainsi retrouver un autre passage qui donne une suite exploitable.
+2. **Vérifier le bloc en une opération en greedy.** Le GPU calcule les tokens les plus probables pour toutes les positions du bloc. Le programme récupère ces choix en une fois, puis s'arrête au premier désaccord.
+3. **Regrouper les filtres en échantillonnage.** Sur une suite fiable, la température, le top-k et le top-p sont appliqués ensemble aux positions du bloc. Le moteur tire ensuite les tokens dans l'ordre et s'arrête au premier écart. Cette étape conserve l'ordre des tirages aléatoires.
+
+Après deux blocs acceptés en entier, le moteur passe de deux contrôles préalables à un. Il revient à deux après un rejet. Sur du texte libre, le gain dépend des suites réutilisables présentes dans le prompt ou apparues pendant la génération.
+
 ## Résultats mesurés
 
-Extraits des **60 comparaisons sur Apple MPS**, avec blocs de 8 tokens. Les chiffres sont des médianes de trois rapports de débit ; chaque sortie est identique token par token à celle de Baguette seul dans ces essais.
+Les **84 comparaisons sur Apple M5** utilisent le même checkpoint Baguette SFT 123 M et le même cache. Les deux versions spéculatives utilisent des blocs d'au plus 8 tokens. Chaque sortie est identique token par token à celle de Baguette seul dans ces essais. Les chiffres sont des médianes de trois rapports de débit mesurés dans le même processus.
 
-| Cas | Mode | Tokens au plus | Vitesse / Baguette seul |
-| --- | --- | ---: | ---: |
-| Copie d'un paragraphe | Greedy | 64 | 4,43× |
-| CSV répété | Greedy | 64 | 3,45× |
-| Copie d'un paragraphe | Échantillonnage | 64 | 1,56× |
-| « Bonjour, je suis » | Échantillonnage | 64 | 0,98× |
+| Cas | Mode | Tokens au plus | Vitesse / Baguette seul | Vitesse / moteur précédent |
+| --- | --- | ---: | ---: | ---: |
+| Copie bibliothèque | Greedy | 64 | **4,49×** | **1,29×** |
+| CSV répété | Greedy | 64 | **3,87×** | **1,08×** |
+| Copie train | Échantillonnage | 64 | **2,37×** | 1,02× |
+| Organisation Python | Échantillonnage | 128 | 0,81× | 0,77× |
 
-**Le gain n'est pas systématique.** Les copies et répétitions sont les cas favorables. Sur du texte libre, le mode automatique peut rester proche de la référence ou être plus lent. Les répétitions du modèle peuvent être accélérées sans devenir de meilleures réponses.
+La version actuelle dépasse Baguette seul en débit médian sur **21 des 28 combinaisons de prompt et de mode**. Les gains sont les plus nets sur la copie et les répétitions. Face à la version précédente, le gain se concentre sur certains cas greedy. L'échantillonnage reste proche de l'ancienne version en médiane, avec des ralentissements sur plusieurs prompts.
 
-Le [rapport adaptatif](bench_reports/adaptive-lookup-mps-20261028.md) détaille les conditions, les cas sans gain et la comparaison avec l'ancienne version. Les autres essais sont regroupés dans l'[index des rapports](bench_reports/README.md).
+Le protocole, les résultats complets et la commande de reproduction sont dans le [rapport du 27 novembre](bench_reports/lookup-blocks-mps-20261127.md). Les mesures précédentes restent dans l'[index des rapports](bench_reports/README.md).
 
 ## Organisation
 

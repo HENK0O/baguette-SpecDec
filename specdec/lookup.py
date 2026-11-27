@@ -16,7 +16,7 @@ import torch
 
 from specdec.baseline import synchronize
 from specdec.cache import allocate, forward_all
-from specdec.sampling import sample_token, seeded_generator
+from specdec.sampling import probability_rows, sample_token, seeded_generator
 from specdec.speculative import SpeculativeResult
 
 
@@ -41,8 +41,16 @@ class PromptLookup:
             self.positions.setdefault(key, []).append(next_position)
 
     def propose(self, count: int) -> list[int]:
-        for n in range(min(self.max_match, len(self.tokens)), self.min_match - 1, -1):
-            positions = self.positions.get(tuple(self.tokens[-n:]))
+        return self._continuation(tuple(self.tokens[-self.max_match :]), count, self.min_match)
+
+    def propose_after(self, token: int, count: int) -> list[int]:
+        """Find a different continuation conditioned on a confirmed target token."""
+        suffix = (*self.tokens[-self.max_match :], token)
+        return self._continuation(suffix[-self.max_match :], count, max(3, self.min_match))
+
+    def _continuation(self, suffix: tuple[int, ...], count: int, min_match: int) -> list[int]:
+        for n in range(len(suffix), min_match - 1, -1):
+            positions = self.positions.get(suffix[-n:])
             if positions:
                 # Prefer a recent occurrence with a whole block available.
                 # The latest occurrence alone often has only one token after it.
@@ -59,6 +67,7 @@ class LookupResult(SpeculativeResult):
     cooldown_tokens: int
     adaptive_blocks: int = 0
     discovered_reuse: bool = False
+    redirected_blocks: int = 0
 
 
 @torch.inference_mode()
@@ -94,6 +103,7 @@ def generate_lookup(
     generated: list[int] = []
     proposed = accepted = attempts = verified = fallback = cooldown_tokens = 0
     cooldown = poor_blocks = successful_blocks = adaptive_blocks = 0
+    redirected_blocks = 0
     discovered_reuse = False
     first_token_at = 0.0
     synchronize(device)
@@ -148,6 +158,24 @@ def generate_lookup(
         if eos_id is not None and eos_id in candidates:
             candidates = candidates[: candidates.index(eos_id) + 1]
         token = sample(next_logits)
+        redirected = False
+        if (
+            lookup_enabled
+            and not cooldown
+            and remaining >= 4
+            and draft_length >= 4
+            and token != eos_id
+            and (not candidates or token != candidates[0])
+        ):
+            # The target already supplied the first token. Try a different past
+            # occurrence of the suffix that agrees with this confirmed choice.
+            tail = lookup.propose_after(token, min(draft_length, remaining) - 1)
+            if eos_id is not None and eos_id in tail:
+                tail = tail[: tail.index(eos_id) + 1]
+            if len(tail) >= 3:
+                candidates = [token, *tail]
+                successful_blocks = 0
+                redirected = True
         can_verify = len(candidates) >= 2
         if can_verify:
             attempts += 1
@@ -189,13 +217,30 @@ def generate_lookup(
         else:
             adaptive_blocks += 1
         verified += 1
+        redirected_blocks += redirected
         # The final candidate need not enter the cache at the output boundary.
         end = -1 if len(candidates) == remaining else len(candidates)
         verification_ids = candidates[guard - 1 : end]
         logits = forward(verification_ids, position + guard - 1, False)[0]
         rejected = stopped = False
-        for i, candidate in enumerate(candidates[guard:], start=guard):
-            token = sample(logits[i - guard])
+        # Greedy decisions do not consume RNG. Read them in one GPU transfer;
+        # after a mismatch only the committed prefix and correction are used.
+        tail = candidates[guard:]
+        greedy_tokens = logits[: len(tail)].argmax(dim=-1).tolist() if greedy else None
+        # Filtering is deterministic. Batch the filters on trusted blocks, but
+        # draw one token at a time so a rejection consumes no extra RNG draws.
+        rows = (
+            probability_rows(logits[: len(tail)], temperature, top_k, top_p)
+            if not greedy and guard == 1 and len(tail) >= 3
+            else None
+        )
+        for i, candidate in enumerate(tail):
+            if greedy_tokens is not None:
+                token = greedy_tokens[i]
+            elif rows is not None:
+                token = int(torch.multinomial(rows[i], 1, generator=generator).item())
+            else:
+                token = sample(logits[i])
             matches = token == candidate
             if matches:
                 accepted += 1
@@ -238,4 +283,5 @@ def generate_lookup(
         cooldown_tokens=cooldown_tokens,
         adaptive_blocks=adaptive_blocks,
         discovered_reuse=discovered_reuse,
+        redirected_blocks=redirected_blocks,
     )

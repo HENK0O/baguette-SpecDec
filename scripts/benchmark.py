@@ -138,6 +138,7 @@ def main() -> None:
                 "same_tokens": result.token_ids == baseline.token_ids,
                 "verification_blocks": getattr(result, "verification_blocks", result.blocks),
                 "adaptive_blocks": getattr(result, "adaptive_blocks", 0),
+                "redirected_blocks": getattr(result, "redirected_blocks", 0),
                 "discovered_reuse": getattr(result, "discovered_reuse", False),
                 "generated_tokens": len(result.token_ids),
                 "tokens_per_second": result.tokens_per_second,

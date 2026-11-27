@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import torch
 
 from specdec.baseline import generate
-from specdec.sampling import probabilities, sample_token
+from specdec.sampling import probabilities, probability_rows, sample_token
 
 
 class ToyModel(torch.nn.Module):
@@ -28,6 +28,14 @@ class SamplingTests(unittest.TestCase):
         self.assertEqual(p[2:].tolist(), [0.0, 0.0])
         p = probabilities(logits, top_p=0.5)
         self.assertEqual(p.tolist(), [1.0, 0.0, 0.0, 0.0])
+
+    def test_block_filter_matches_single_rows_with_ties(self):
+        logits = torch.tensor([[4.0, 2.0, 2.0, -1.0], [0.0, 7.0, 7.0, 1.0]])
+        for top_k, top_p in ((0, 1.0), (2, 1.0), (2, 0.9), (0, 0.5)):
+            settings = (0.7, top_k, top_p)
+            actual = probability_rows(logits, *settings)
+            expected = torch.stack([probabilities(row, *settings) for row in logits])
+            torch.testing.assert_close(actual, expected, rtol=0, atol=0)
 
     def test_temperature_and_seed(self):
         logits = torch.tensor([1.0, 2.0, 3.0])

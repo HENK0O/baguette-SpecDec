@@ -4,6 +4,7 @@ Les rapports décrivent les mesures réalisées à une date et avec une version 
 
 | Rapport | Comparaison | Données |
 | --- | --- | --- |
+| [Vérification des blocs — 27 novembre 2026](lookup-blocks-mps-20261127.md) | Nouveau moteur, moteur précédent et cible seule sur Apple M5, 84 essais | [JSON](lookup-blocks-mps-20261127.json) |
 | [Lookup adaptatif — 28 octobre 2026](adaptive-lookup-mps-20261028.md) | Moteur adaptatif, ancien lookup et cible seule ; 60 essais MPS | [JSON](adaptive-lookup-mps-20261028.json) |
 | [Premier mode automatique — 28 octobre 2026](lookup-mps-20261028.md) | Lookup, brouillon nano et cible seule ; 42 essais MPS | [JSON](lookup-mps-20261028.json) |
 | [Optimisation du cache — 28 octobre 2026](cached-optimization-20261028.md) | Moteur avec cache avant et après optimisation | [Échantillonnage](cached-optimization-20261028-sampling.json), [greedy](cached-optimization-20261028-greedy.json) |

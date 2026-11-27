@@ -60,6 +60,19 @@ class LookupTests(unittest.TestCase):
         self.assertGreater(result.verification_blocks, 0)
         self.assertEqual(result.draft_forward_passes, 0)
 
+    def test_confirmed_token_recovers_an_alternative_continuation(self):
+        # The most recent occurrence of the suffix continues with 2. An older
+        # occurrence agrees with the target's 0 and contains a useful block.
+        suffix = [3, 2, 1, 2]
+        prompt = suffix + [0, 1, 2] * 3 + suffix + [2] * 15 + suffix
+        self.assertEqual(PromptLookup(prompt).propose(8)[0], 2)
+        model = TransitionModel()
+        result = self.run_lookup(model, prompt, max_new_tokens=8, greedy=True)
+        expected = generate(model, prompt, max_new_tokens=8, greedy=True)
+        self.assertEqual(result.token_ids, expected.token_ids)
+        self.assertEqual(result.redirected_blocks, 1)
+        self.assertEqual(result.target_forward_passes, 3)
+
     def test_short_unstructured_prompt_stays_on_target(self):
         model = TransitionModel()
         result = self.run_lookup(model, [1, 0, 2], max_new_tokens=24, greedy=True)

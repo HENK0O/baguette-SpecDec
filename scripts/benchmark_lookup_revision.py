@@ -23,6 +23,28 @@ from specdec.cached_generation import generate_cached
 from specdec.loader import load_baguette
 from specdec.lookup import generate_lookup
 
+EXTRA_WORKLOADS = [
+    ("recipe", "libre", "Donne trois idées de repas à préparer avec des lentilles.", 96),
+    (
+        "explanation",
+        "libre",
+        "Explique à un débutant la différence entre une liste et un tuple en Python.",
+        96,
+    ),
+    (
+        "new-copy",
+        "copie",
+        "Recopie le passage suivant :\nLe premier train arrive avant le lever du soleil. Les voyageurs attendent sur le quai numéro trois. Le guichet ouvre une demi-heure plus tard.\nPassage recopié :\nLe premier train arrive",
+        64,
+    ),
+    (
+        "alternatives",
+        "structure",
+        "Vendredi, le marché ouvre à huit heures. Samedi, le marché ouvre à neuf heures. Dimanche, le marché reste fermé.\nRécapitulatif :\nVendredi, le marché",
+        64,
+    ),
+]
+
 
 def historical_lookup(ref):
     commit = subprocess.check_output(
@@ -43,6 +65,7 @@ def main():
     parser.add_argument("--previous-ref", default="6f8cc74")
     parser.add_argument("--device", default="mps", choices=("mps", "cpu", "cuda"))
     parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 42])
+    parser.add_argument("--extended", action="store_true", help="include four additional prompts")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     previous, commit, previous_sha = historical_lookup(args.previous_ref)
@@ -53,6 +76,8 @@ def main():
     workloads += [
         (label + "-long", category, prompt, 128) for label, category, prompt in WORKLOADS[:3]
     ]
+    if args.extended:
+        workloads += EXTRA_WORKLOADS
     trials = []
     for label, category, prompt, budget in workloads:
         ids = tokenizer.encode(prompt).ids
@@ -135,6 +160,7 @@ def main():
         top_k=20,
         top_p=0.95,
         full_warmups_per_method=1,
+        extended=args.extended,
         summary=summary,
         trials=trials,
     )

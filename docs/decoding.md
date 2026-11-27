@@ -4,6 +4,8 @@ La génération classique produit un token à la fois avec le modèle cible. Le 
 
 Les tokens sont toujours tirés dans les distributions de Baguette. Tant qu'ils correspondent aux propositions copiées, le bloc peut être conservé ; au premier écart, le token tiré devient la correction et la suite du bloc est abandonnée. Le cache est remis à la bonne position. Ce mécanisme conserve la distribution cible, en greedy comme en échantillonnage.
 
+Quand le premier token choisi diverge, l'index peut chercher un suffixe d'au moins trois tokens qui inclut ce choix. Une autre occurrence peut alors fournir une suite d'au moins trois propositions à vérifier. En greedy, les argmax sont calculés par bloc. En échantillonnage, les filtres du bloc peuvent être calculés ensemble, puis les tirages s'enchaînent jusqu'au premier écart pour ne pas consommer de tirages sur un préfixe rejeté.
+
 Avec le brouillon entraîné, l'acceptation suit la règle `min(1, p(x) / q(x))`, où `p` est la probabilité donnée par la cible et `q` celle du brouillon. Une distribution résiduelle corrige les rejets. Les deux moteurs utilisent le cache des clés et valeurs de l'attention pour éviter de recalculer tout le préfixe.
 
 
