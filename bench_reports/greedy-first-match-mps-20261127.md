@@ -1,40 +1,40 @@
-# Vérification greedy dès le premier token confirmé
+# Greedy verification after the first confirmed token
 
-Mesures du 27 novembre 2026 sur Apple M5, macOS 27.3, MPS et PyTorch 2.8.0. Le modèle est Baguette SFT 123 M en FP32. Les trois méthodes utilisent les mêmes poids, le même tokenizer et le même cache d'attention.
+Measured on November 27, 2026, on Apple M5 with macOS 27.3, MPS, and PyTorch 2.8.0. The model is Baguette SFT 123M in FP32. All three methods use the same weights, tokenizer, and attention cache.
 
-## Modification
+## What changed
 
-La version `316fd28` effectue deux contrôles token par token sur une suite peu éprouvée. Le deuxième contrôle impose un passage séparé dans Baguette avant de lancer la vérification par bloc.
+Revision `316fd28` performs two individual token checks on a continuation it has little evidence for. The second check requires a separate Baguette forward pass before block verification begins.
 
-La nouvelle version peut intégrer ce contrôle dans le bloc en greedy, dès que le premier token correspond. Le masque causal préserve le contexte propre à chaque position. Le moteur émet uniquement les tokens confirmés jusqu'au premier désaccord et, s'il y en a un, écrit le token de correction à cette position dans le cache.
+The updated engine can move this check into the greedy verification block once the first token matches. The causal mask preserves the context for each position. The engine emits confirmed tokens up to the first mismatch and writes the correction at that position in the cache.
 
-Un bloc rejeté rétablit les deux contrôles jusqu'à un bloc entièrement accepté. Un rejet sur le deuxième token rétablit cette étape immédiatement. La règle de repli sur les blocs peu productifs continue de s'appliquer au-delà de cette première vérification. En échantillonnage, le bloc démarre toujours après deux contrôles tant que deux blocs n'ont pas été entièrement acceptés.
+A rejected block restores both preliminary checks until the engine accepts a full block. A rejection at the second token restores the second check immediately. The existing fallback policy for unproductive blocks still applies to later positions. In sampling mode, the engine keeps both preliminary checks until it has accepted two full blocks.
 
-## Résultats
+## Results
 
-Les **24 sorties greedy** sont identiques token par token pour les trois méthodes. Les compteurs incluent le passage initial sur le prompt. Les rapports de débit sont des médianes de trois essais appariés. La dernière colonne donne l'étendue des trois rapports face à la version précédente.
+All three methods produced identical token sequences across the **24 greedy trials**. Forward pass counts include the initial pass over the prompt. Throughput ratios are the medians of three paired trials. The last column gives the range of the three ratios against the previous engine.
 
-| Prompt | Passages cible, seul → précédent → nouveau | Nouveau / Baguette seul | Nouveau / précédent | Étendue / précédent |
+| Workload | Target passes, baseline → previous → current | Current / Baguette alone | Current / previous | Range vs. previous |
 | --- | ---: | ---: | ---: | ---: |
-| Bonjour, je suis | 64 → 59 → 58 | 1,020× | 1,401× | 1,035× à 2,105× |
-| Explication de la pluie | 64 → 42 → 39 | 1,664× | 0,958× | 0,880× à 1,190× |
-| Organisation Python | 64 → 64 → 63 | 0,941× | 1,013× | 1,012× à 1,029× |
-| Copie vélo | 64 → 49 → 47 | 1,370× | 1,078× | 0,959× à 1,080× |
-| Copie bibliothèque | 64 → 11 → 9 | 5,338× | 1,191× | 1,087× à 1,228× |
-| CSV répété | 64 → 15 → 12 | 4,146× | 1,351× | 1,323× à 1,423× |
-| Copie train | 64 → 23 → 19 | 2,849× | 1,060× | 1,005× à 1,223× |
-| Horaires du marché | 25 → 22 → 21 | 1,157× | 1,089× | 1,041× à 1,121× |
+| Opening phrase (“Bonjour, je suis”) | 64 → 59 → 58 | 1.020× | 1.401× | 1.035× to 2.105× |
+| Explain why it rains | 64 → 42 → 39 | 1.664× | 0.958× | 0.880× to 1.190× |
+| Organize a Python project | 64 → 64 → 63 | 0.941× | 1.013× | 1.012× to 1.029× |
+| Copy the bicycle passage | 64 → 49 → 47 | 1.370× | 1.078× | 0.959× to 1.080× |
+| Copy the library passage | 64 → 11 → 9 | 5.338× | 1.191× | 1.087× to 1.228× |
+| Repeated CSV | 64 → 15 → 12 | 4.146× | 1.351× | 1.323× to 1.423× |
+| Copy the train passage | 64 → 23 → 19 | 2.849× | 1.060× | 1.005× to 1.223× |
+| Market hours | 25 → 22 → 21 | 1.157× | 1.089× | 1.041× to 1.121× |
 
-Sur la copie « bibliothèque » et le CSV répété, les trois essais sont plus rapides que le moteur précédent. Leurs gains médians sont respectivement de **19 %** et **35 %**. Les appels diminuent sur chacun des huit prompts, de **855 à 804** au total sur les 24 essais. Le prompt sur la pluie illustre le coût variable d'un passage. Il passe de 42 à 39 appels avec un débit médian légèrement inférieur à l'ancien moteur. Sur « Bonjour, je suis », l'étendue des mesures et la réduction d'un seul appel ne permettent pas d'attribuer précisément le gain de débit à la modification.
+The library copy and repeated CSV were faster than the previous engine in all three trials, with median gains of **19%** and **35%**, respectively. Forward passes fell on all eight prompts, from **855 to 804** across the 24 trials. The rain prompt illustrates that forward passes vary in cost. It went from 42 to 39 passes, yet its median throughput was slightly below the previous engine. For “Bonjour, je suis”, the timing spread and the reduction of just one pass make it difficult to attribute the throughput gain to the change.
 
-Les résultats bruts contiennent les prompts, l'ordre des mesures, les durées, le compteur `early_greedy_blocks` et toutes les suites de tokens. [Données brutes](greedy-first-match-mps-20261127.json)
+The raw results include prompts, execution order, timings, the `early_greedy_blocks` counter, and every token sequence. [Raw results](greedy-first-match-mps-20261127.json)
 
-## Protocole
+## Protocol
 
-- Huit prompts, budget de 64 nouveaux tokens, trois répétitions par prompt. Les graines 0, 1 et 42 distinguent les répétitions en greedy.
-- Trois méthodes mesurées dans un même processus. La référence génère un token à la fois avec cache. Les deux versions spéculatives utilisent des blocs d'au plus 8 tokens. La seule différence entre les deux versions spéculatives est le moteur de vérification au-dessus du cache.
-- Un échauffement complet par méthode et prompt. L'ordre tourne entre les trois répétitions. Le débit exclut le chargement et l'échauffement, et inclut la recherche de propositions et les corrections.
-- D'autres calculs GPU tournaient par moments sur le Mac. Les chronos varient, y compris lorsque le nombre de passages est identique. La réduction des passages se lit indépendamment du débit. Ce jeu de prompts reprend des cas du rapport précédent et sert à comparer la révision.
+- Eight prompts, a budget of 64 new tokens, and three repetitions per prompt. The seeds 0, 1, and 42 identify repetitions in greedy mode.
+- Three methods ran in one process. The baseline generates one token at a time with the cache. Both speculative engines use blocks of up to 8 tokens. The two speculative versions differ in how they run verification on top of the same cache.
+- Each method ran one full warmup per prompt. Execution order rotated across the three repetitions. Throughput excludes loading and warmup and includes proposal lookup and corrections.
+- Other GPU workloads ran on the Mac at times. Timing varies even when forward pass counts are identical. The counts provide a separate measure of work. These prompts come from the previous report and are used to compare revisions.
 
 ```bash
 python scripts/benchmark_lookup_revision.py \
@@ -46,21 +46,21 @@ python scripts/benchmark_lookup_revision.py \
   --block-length 8 --output results/greedy-first-match.json
 ```
 
-## Essai avec des blocs de 16 tokens
+## Trial with blocks of 16 tokens
 
-Deux cas répétitifs ont été remesurés avec une limite de 16 tokens pour les deux moteurs spéculatifs. Les six sorties correspondent à Baguette seul. Les durées sont appariées entre méthodes pour cette limite. Les mesures à 8 et à 16 proviennent de sessions distinctes.
+Two repetitive workloads were rerun with a 16-token limit for both speculative engines. All six outputs matched Baguette alone. Timings are paired across methods at that limit. The measurements at 8 and 16 tokens came from separate sessions.
 
-| Prompt | Passages cible, seul → précédent → nouveau | Nouveau / Baguette seul | Nouveau / précédent |
+| Workload | Target passes, baseline → previous → current | Current / Baguette alone | Current / previous |
 | --- | ---: | ---: | ---: |
-| Copie bibliothèque | 64 → 7 → 5 | 8,689× | 1,512× |
-| CSV répété | 64 → 12 → 10 | 3,880× | 1,187× |
+| Copy the library passage | 64 → 7 → 5 | 8.689× | 1.512× |
+| Repeated CSV | 64 → 12 → 10 | 3.880× | 1.187× |
 
-Avec le moteur actuel, passer de 8 à 16 réduit le nombre d'appels de 9 à 5 sur la copie bibliothèque et de 12 à 10 sur le CSV. Le débit du CSV reste variable. Un essai à 16 tombe à 0,69× celui de l'ancien moteur à largeur identique. Le réglage de 8 tokens reste la valeur par défaut.
+With the current engine, raising the block limit from 8 to 16 cut forward passes from 9 to 5 on the library copy and from 12 to 10 on the CSV. CSV throughput remained variable. One trial with 16-token blocks ran at 0.69× the speed of the previous engine at the same width. The default remains 8 tokens.
 
-Pour reproduire cet essai, utiliser `--workloads copy-library repeated-csv --block-length 16` dans la commande ci-dessus. [Données brutes à 16 tokens](greedy-first-match-mps-20261127-k16.json)
+To reproduce this trial, use `--workloads copy-library repeated-csv --block-length 16` in the command above. [Raw results for blocks of 16](greedy-first-match-mps-20261127-k16.json)
 
-## Contrôle en échantillonnage
+## Sampling check
 
-Quatre comparaisons sur les prompts Python et bibliothèque, avec les graines 0 et 42, donnent les mêmes tokens et les mêmes nombres de passages qu'avant la modification. Ces essais vérifient le comportement de l'autre mode. Les mesures ne montrent pas de gain de débit régulier en échantillonnage.
+Four comparisons on the Python and library prompts with seeds 0 and 42 produced the same tokens and forward pass counts as before the change. These trials check sampling behavior. Throughput varied across the sampling trials.
 
-Pour les reproduire, utiliser `--mode sampling --workloads python copy-library --seeds 0 42 --block-length 8`. [Données brutes du contrôle](greedy-first-match-mps-20261127-sampling.json)
+To reproduce them, use `--mode sampling --workloads python copy-library --seeds 0 42 --block-length 8`. [Raw sampling results](greedy-first-match-mps-20261127-sampling.json)

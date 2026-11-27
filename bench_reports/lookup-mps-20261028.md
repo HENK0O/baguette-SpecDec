@@ -1,77 +1,77 @@
-# Mode automatique : accélérer les reprises de texte
+# Automatic mode for copying and repeated text
 
-Mesures du 28 octobre 2026 sur Apple MPS. Les [essais bruts](lookup-mps-20261028.json) contiennent les prompts complets, les ordres de passage, les tokens et les durées. Le script de reproduction est [`benchmark_lookup.py`](../scripts/benchmark_lookup.py).
+Measured on October 28, 2026, on Apple MPS. The raw trials include full prompts, method order, tokens, and timings. [Raw results](lookup-mps-20261028.json) · [Reproduction script](../scripts/benchmark_lookup.py)
 
-## Résultats
+## Results
 
-Le mode automatique obtient un gain sur les cas de copie et de texte répétitif testés. Les prompts libres courts utilisent la cible seule, avec un petit surcoût de gestion. Les **42 sorties automatiques correspondent à la référence token par token**, en échantillonnage et en greedy.
+Automatic mode is faster on the copying and repetitive text cases tested. Short open-ended prompts use the target alone and incur a small bookkeeping overhead. **All 42 Automatic outputs match the baseline token for token** across sampling and greedy modes.
 
-| Prompt | Automatique / cible, échantillonnage | Automatique / cible, greedy |
+| Workload | Automatic / target, sampling | Automatic / target, greedy |
 | --- | ---: | ---: |
-| Bonjour, je suis | 0,999× | 0,969× |
-| Explication de la pluie | 0,986× | 0,970× |
-| Organisation d'un projet Python | 0,984× | 0,964× |
-| Copie du paragraphe sur le vélo | 1,234× | 1,202× |
-| Copie du paragraphe sur la bibliothèque | 1,474× | 3,071× |
-| Code répété | 1,294× | 2,048× |
-| Tableau CSV répété | 1,631× | 2,837× |
+| Opening phrase (“Bonjour, je suis”) | 0.999× | 0.969× |
+| Explain why it rains | 0.986× | 0.970× |
+| Organize a Python project | 0.984× | 0.964× |
+| Copy the bicycle passage | 1.234× | 1.202× |
+| Copy the library passage | 1.474× | 3.071× |
+| Repeated code | 1.294× | 2.048× |
+| Repeated CSV | 1.631× | 2.837× |
 
-Chaque cellule est la médiane de trois rapports appariés. En échantillonnage, les graines sont 0, 1 et 42 ; en greedy, elles servent à répéter les mesures et ne changent pas le texte.
+Each cell reports the median of three paired ratios. Sampling uses seeds 0, 1, and 42. In greedy mode, the seeds label repetitions and produce the same text.
 
-Pour la copie « bibliothèque » en échantillonnage, les débits médians sont **71,94 tokens/s pour Baguette seul** et **106,07 tokens/s en automatique**. En greedy, ils atteignent respectivement **81,82 et 251,25 tokens/s**. Le brouillon nano reste plus lent que la cible seule dans toutes les lignes de ce benchmark.
+For the library copy with sampling, median throughputs were **71.94 tokens/s for Baguette alone** and **106.07 tokens/s in Automatic mode**. In greedy mode, the medians were **81.82 and 251.25 tokens/s**, respectively. The nano draft was slower than the target-only baseline in every case in this benchmark.
 
-Les cas libres ne démontrent aucun gain spéculatif : le moteur y effectue zéro vérification par blocs et zéro appel au brouillon. Les rapports individuels vont de 0,958× à 1,002× sur ces cas. Ce repli évite le ralentissement important de l'ancien assistant, mais ne garantit pas une absence totale de surcoût.
+The open-ended cases ran with zero verification blocks and zero draft calls. Their individual ratios ranged from 0.958× to 1.002×. Falling back to standard decoding avoids the large slowdown of the trained draft setup and still incurs some bookkeeping overhead.
 
-## Pourquoi ce mode peut gagner
+## How Automatic mode speeds up decoding
 
-Le [prompt lookup decoding](https://huggingface.co/docs/transformers/assisted_decoding#prompt-lookup-decoding) utilise le texte disponible comme source de propositions. Ici, un index CPU retrouve des groupes de 2 à 4 tokens dans le prompt et dans la sortie déjà produite.
+The engine uses available text as the source of its proposals. A CPU index finds groups of 2 to 4 tokens in the prompt and the output generated so far. [Prompt lookup decoding](https://huggingface.co/docs/transformers/assisted_decoding#prompt-lookup-decoding)
 
-Deux tokens sont d'abord tirés avec des étapes ordinaires de Baguette. S'ils correspondent à une continuation connue, la suite peut être vérifiée en bloc. Sinon, aucune grosse vérification n'est lancée. Après une vérification peu productive, un délai croissant de 8 à 64 tokens suspend les tentatives. Un prompt de moins de 32 tokens sans continuation déjà disponible reste entièrement en génération classique.
+The engine first chooses two tokens using ordinary Baguette steps. If they match a known continuation, it verifies the rest in a block. A mismatch keeps these steps on the standard decoding path. After an unproductive verification, a growing cooldown of 8 to 64 tokens pauses further attempts. In this version, a prompt shorter than 32 tokens with no known continuation uses standard generation for the entire request.
 
-Le brouillon entraîné n'est donc pas nécessaire à cette stratégie. Son chargement dans l'interface est différé jusqu'à sa sélection explicite.
+Automatic mode runs with the target model alone. The interface loads the trained draft only when the user selects it.
 
-Dans l'essai bibliothèque greedy de graine 42, 64 tokens nécessitent **17 passages de Baguette et zéro passage de brouillon**, contre 64 passages pour la référence. Le nano demande 54 passages cible et 105 passages brouillon sur le même prompt.
+The greedy library copy at seed 42 generated 64 tokens with **17 Baguette forward passes and zero draft passes**, compared with 64 passes in the baseline. The nano draft setup needed 54 target passes and 105 draft passes on the same prompt.
 
-## Correction du tirage
+## Sampling correctness
 
-Une proposition copiée est déterministe. Pour une proposition `c`, tirer `y` dans la distribution cible puis accepter si `y == c` équivaut à une acceptation de probabilité `p(c)`. En cas d'écart, `y` suit déjà la distribution résiduelle conditionnée par `y != c`.
+A copied proposal is deterministic. Given a proposal `c`, drawing `y` from the target distribution and accepting when `y == c` is equivalent to accepting with probability `p(c)`. On a mismatch, `y` already follows the residual distribution conditioned on `y != c`.
 
-Chaque token conservé provient ainsi d'un tirage cible. Les logits suivants ne sont utilisés que si tout le préfixe proposé a été confirmé ; au premier écart, le token tiré remplace la proposition et les entrées ultérieures du cache sont ignorées. La même logique fonctionne avec l'argmax en greedy.
+Every emitted token comes from a target choice. The engine uses the next logits only while the proposed prefix has been confirmed. On the first mismatch, the target choice replaces the proposal and the engine ignores later cache entries. The same logic uses argmax for greedy decoding.
 
-Le moteur ne change ni les poids ni les réglages de sampling. La qualité et les erreurs de Baguette restent celles de la référence. Certains textes bruts continuent au-delà de la consigne ou se répètent : ce benchmark mesure la vitesse des mêmes sorties, sans évaluer leur qualité.
+Both paths use the same weights and sampling settings, so Baguette's mistakes and repetitions carry over. Some raw outputs continue past the instruction or repeat themselves. The benchmark measures how quickly the same outputs are produced.
 
-## Protocole et limites
+## Protocol and limitations
 
-- Baguette SFT 122 710 784 paramètres, checkpoint local `baguette-123m-sft.pt`, FP32.
-- Apple MPS, PyTorch 2.8.0, au plus 64 nouveaux tokens ; cache activé pour toutes les méthodes.
-- Automatique : blocs de 8 ; nano : blocs de 2 ; température 0,5, top-k 20, top-p 0,95.
-- Sept prompts, deux modes, trois graines/répétitions : 42 comparaisons à trois méthodes.
-- Un échauffement complet de chaque méthode par prompt et mode. L'ordre des méthodes est alterné et inversé entre les essais.
-- Le chargement des modèles et les échauffements sont exclus des débits ; la recherche de correspondances et la gestion du repli font partie du temps de génération automatique.
+- Baguette SFT with 122,710,784 parameters, local checkpoint `baguette-123m-sft.pt`, and FP32 precision.
+- Apple MPS, PyTorch 2.8.0, and up to 64 new tokens. All methods use the cache.
+- Automatic mode uses blocks of 8 and nano uses blocks of 2. Sampling uses temperature 0.5, top-k 20, and top-p 0.95.
+- Seven prompts, two modes, and three seeds or repetitions, for 42 comparisons across three methods.
+- One full warmup per method, prompt, and mode. Method order rotates and reverses across trials.
+- Throughput excludes model loading and warmup. Automatic generation time includes lookup and fallback handling.
 
-Ces cas forment un petit jeu de développement, pas une évaluation indépendante de grande taille. Les exemples de copie et de code ont notamment servi à explorer la méthode ; le second paragraphe et le CSV ont été ajoutés ensuite. Le paragraphe « bibliothèque » a été retenu pour le bouton de démonstration après ces mesures. Les gains sur les entrées répétitives ne doivent pas être généralisés au texte libre.
+The prompts form a small development set. The copying and code examples helped explore the method. The second paragraph and CSV were added later. The library paragraph was chosen for the demo button after these measurements. The gains on repetitive inputs apply to these workloads.
 
-Les 38 tests passent, dont les vérifications de distribution et de graine, de rejet, de token de fin, de limite du cache, de repli et de chargement différé du brouillon.
+All 38 tests passed, covering the distribution, seed behavior, rejection, EOS, cache boundaries, fallback, and lazy draft loading.
 
-## Vérification de l'interface
+## Interface verification
 
-Le parcours vérifié est : choix du mode automatique et du prompt → `POST /api/compare` → génération avec le checkpoint local → restitution des textes et mesures.
+The interface check covered selecting Automatic mode and a prompt, sending `POST /api/compare`, generating with the local checkpoint, and displaying the outputs and measurements.
 
-| Frontière | Observation |
+| Step or case | Observation |
 | --- | --- |
-| Page et formulaire | Automatique, bloc 8, cache actif ; température, top-k et top-p restent visibles. |
-| API | `GET /api/info` et les trois `POST /api/compare` testés renvoient HTTP 200. |
-| Modèles chargés | Après les essais automatiques, `draft_parameters` vaut `null`. Après sélection du nano, il vaut 16 619 136. |
-| Prompt libre | La page affiche « Aucun bloc réutilisé », les mêmes tokens et 64 / 0 passages. La variation de ratio n'est pas présentée comme un gain spéculatif. |
-| Exemple de copie, après un essai libre | 67,93 → 95,14 tokens/s, soit 1,40× ; 5 blocs vérifiés, 39 / 0 passages, mêmes tokens. |
-| Premier essai après un redémarrage sans préparation | 71,31 → 52,92 tokens/s, soit 0,74× : coût de compilation MPS observé. |
-| Premier essai après préparation générique | Préparation de 3,30 s au lancement ; puis 59,05 → 99,59 tokens/s, soit 1,69×, mêmes tokens. |
-| Ancien assistant | Le choix explicite charge le modèle et affiche ses mesures séparément. |
-| Navigateur | Aucune erreur de console observée. |
+| Page and form | Automatic mode, block size 8, and cache enabled. Temperature, top-k, and top-p remain visible. |
+| API | `GET /api/info` and all three tested `POST /api/compare` requests return HTTP 200. |
+| Model loading | After the Automatic trials, `draft_parameters` is `null`. Selecting nano sets it to 16,619,136. |
+| Open-ended prompt | The interface shows “Aucun bloc réutilisé” (No block reused), identical tokens, and 64 / 0 forward passes. The ratio is displayed as a timing difference. |
+| Copy example after an open-ended trial | 67.93 to 95.14 tokens/s (1.40×). 5 verified blocks, 39 / 0 forward passes, and identical tokens. |
+| First trial after restart without preparation | 71.31 to 52.92 tokens/s (0.74×), with MPS compilation overhead. |
+| First trial after generic preparation | 3.30 s of startup preparation. Throughput then rose from 59.05 to 99.59 tokens/s (1.69×), with identical tokens. |
+| Trained draft | Selecting it explicitly loads the model and reports its metrics separately. |
+| Browser | No console errors were observed. |
 
-Le serveur prépare maintenant les formats de blocs de 1 à 16 tokens sur des préfixes synthétiques de 16 et 64 tokens avant son ouverture. Cette préparation indépendante des exemples utilise le token BOS ; son coût est annoncé dans le terminal et payé une fois au lancement. L'interface effectue ensuite un court échauffement de 4 tokens avant chaque comparaison et affiche aussi la durée complète de la requête. D'autres formats peuvent encore entraîner une compilation MPS ; ces contrôles ne garantissent donc pas un gain à froid sur toute entrée. Les débits du tableau principal restent des mesures après échauffement complet.
+Before accepting requests, the server prepares block shapes from 1 to 16 tokens on synthetic prefixes of 16 and 64 tokens. This preparation uses the BOS token and runs once at startup. The terminal reports its cost. The interface then runs a short 4-token warmup before each comparison and also shows total request time. Other shapes can still trigger MPS compilation, so cold-start performance varies by input. The main table reports throughput after a full warmup.
 
-## Reproduire
+## Reproducing the results
 
 ```bash
 python scripts/benchmark_lookup.py \
@@ -84,4 +84,4 @@ python scripts/benchmark_lookup.py \
   --device mps --output results/lookup-recheck.json
 ```
 
-Pour comparer seulement la référence et l'automatique, omettre `--include-draft` et les deux chemins du brouillon. Les poids restent hors du dépôt GitHub.
+To compare the baseline and Automatic mode only, omit `--include-draft` and both draft paths. The weights are stored outside the repository.

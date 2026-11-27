@@ -1,63 +1,63 @@
-# Vérification par blocs et recherche de suites alternatives
+# Block verification and alternative continuations
 
-Mesures du 27 novembre 2026 sur Apple M5, macOS 27.3, MPS et PyTorch 2.8.0. Le modèle est Baguette SFT 123 M en FP32. Les trois méthodes utilisent le même checkpoint, le même tokenizer, les mêmes paramètres de génération et le cache d'attention.
+Measured on November 27, 2026, on Apple M5 with macOS 27.3, MPS, and PyTorch 2.8.0. The model is Baguette SFT 123M in FP32. All three methods use the same checkpoint, tokenizer, generation settings, and attention cache.
 
-## Résultats
+## Results
 
-Les 84 comparaisons produisent les mêmes tokens pour les trois méthodes. Chaque cellule ci-dessous est la médiane de trois rapports de débit appariés. La version précédente correspond au commit `1573964` du dépôt.
+All three methods produced identical tokens across 84 comparisons. Each table cell reports the median of three paired throughput ratios. The previous version is commit `1573964`.
 
-| Prompt | Limite de tokens | Mode | Nouveau / Baguette seul | Nouveau / précédent |
+| Workload | Token limit | Mode | Current / Baguette alone | Current / previous |
 | --- | ---: | --- | ---: | ---: |
-| Bonjour, je suis | 64 | Échantillonnage | 1,008× | 0,933× |
-| Bonjour, je suis | 64 | Greedy | 1,198× | 1,115× |
-| Explication de la pluie | 64 | Échantillonnage | 1,260× | 1,076× |
-| Explication de la pluie | 64 | Greedy | 1,421× | 1,002× |
-| Organisation Python | 64 | Échantillonnage | 0,930× | 0,974× |
-| Organisation Python | 64 | Greedy | 0,935× | 0,705× |
-| Copie vélo | 64 | Échantillonnage | 0,889× | 0,730× |
-| Copie vélo | 64 | Greedy | 1,261× | 0,977× |
-| Copie bibliothèque | 64 | Échantillonnage | 1,463× | 0,987× |
-| Copie bibliothèque | 64 | Greedy | 4,493× | 1,289× |
-| Code répété | 64 | Échantillonnage | 1,454× | 0,872× |
-| Code répété | 64 | Greedy | 2,558× | 0,999× |
-| CSV répété | 64 | Échantillonnage | 1,622× | 0,988× |
-| CSV répété | 64 | Greedy | 3,871× | 1,083× |
-| Bonjour, je suis | 128 | Échantillonnage | 0,910× | 1,630× |
-| Bonjour, je suis | 128 | Greedy | 1,128× | 0,999× |
-| Explication de la pluie | 128 | Échantillonnage | 1,143× | 1,022× |
-| Explication de la pluie | 128 | Greedy | 1,591× | 1,103× |
-| Organisation Python | 128 | Échantillonnage | 0,811× | 0,767× |
-| Organisation Python | 128 | Greedy | 1,086× | 0,926× |
-| Idées de repas | 96 | Échantillonnage | 1,024× | 0,983× |
-| Idées de repas | 96 | Greedy | 0,960× | 1,135× |
-| Liste ou tuple | 96 | Échantillonnage | 1,084× | 0,970× |
-| Liste ou tuple | 96 | Greedy | 1,228× | 0,883× |
-| Copie train | 64 | Échantillonnage | 2,370× | 1,021× |
-| Copie train | 64 | Greedy | 2,440× | 0,927× |
-| Horaires du marché | 64 | Échantillonnage | 1,111× | 1,082× |
-| Horaires du marché | 64 | Greedy | 0,994× | 1,095× |
+| Opening phrase (“Bonjour, je suis”) | 64 | Sampling | 1.008× | 0.933× |
+| Opening phrase (“Bonjour, je suis”) | 64 | Greedy | 1.198× | 1.115× |
+| Explain why it rains | 64 | Sampling | 1.260× | 1.076× |
+| Explain why it rains | 64 | Greedy | 1.421× | 1.002× |
+| Organize a Python project | 64 | Sampling | 0.930× | 0.974× |
+| Organize a Python project | 64 | Greedy | 0.935× | 0.705× |
+| Copy the bicycle passage | 64 | Sampling | 0.889× | 0.730× |
+| Copy the bicycle passage | 64 | Greedy | 1.261× | 0.977× |
+| Copy the library passage | 64 | Sampling | 1.463× | 0.987× |
+| Copy the library passage | 64 | Greedy | 4.493× | 1.289× |
+| Repeated code | 64 | Sampling | 1.454× | 0.872× |
+| Repeated code | 64 | Greedy | 2.558× | 0.999× |
+| Repeated CSV | 64 | Sampling | 1.622× | 0.988× |
+| Repeated CSV | 64 | Greedy | 3.871× | 1.083× |
+| Opening phrase (“Bonjour, je suis”) | 128 | Sampling | 0.910× | 1.630× |
+| Opening phrase (“Bonjour, je suis”) | 128 | Greedy | 1.128× | 0.999× |
+| Explain why it rains | 128 | Sampling | 1.143× | 1.022× |
+| Explain why it rains | 128 | Greedy | 1.591× | 1.103× |
+| Organize a Python project | 128 | Sampling | 0.811× | 0.767× |
+| Organize a Python project | 128 | Greedy | 1.086× | 0.926× |
+| Meal ideas | 96 | Sampling | 1.024× | 0.983× |
+| Meal ideas | 96 | Greedy | 0.960× | 1.135× |
+| List or tuple | 96 | Sampling | 1.084× | 0.970× |
+| List or tuple | 96 | Greedy | 1.228× | 0.883× |
+| Copy the train passage | 64 | Sampling | 2.370× | 1.021× |
+| Copy the train passage | 64 | Greedy | 2.440× | 0.927× |
+| Market hours | 64 | Sampling | 1.111× | 1.082× |
+| Market hours | 64 | Greedy | 0.994× | 1.095× |
 
-Le moteur a vérifié **8 blocs** provenant d'une seconde recherche après le choix du premier token. Il économise un appel à Baguette dans cinq essais par rapport à la version précédente. Les 79 autres essais font le même nombre d'appels.
+The engine verified **8 blocks** found by a second lookup after choosing the first token. It saved one Baguette forward pass in five trials compared with the previous version. Both versions made the same number of forward passes in the other 79 trials.
 
-La nouvelle version dépasse Baguette seul sur 11 des 14 cas greedy et 10 des 14 cas en échantillonnage selon le débit médian. La copie bibliothèque en greedy reste à 11 appels pour 64 tokens dans les deux versions spéculatives. Les trois essais gagnent en débit face à l'ancien moteur sur ce prompt, avec un gain médian de 29 %. La copie train en échantillonnage dépasse la référence sur les trois graines. Face à l'ancien moteur, son gain médian de 2 % reste dans la variation observée. Les cas autour de 1× et en dessous figurent dans le tableau.
+By median throughput, this version outperformed Baguette alone on 11 of 14 greedy cases and 10 of 14 sampling cases. Both speculative versions needed 11 passes for 64 tokens on the greedy library copy. The updated engine beat the previous one in all three trials on that prompt, with a median gain of 29%. The train copy in sampling mode beat the baseline on all three seeds. Its median gain of 2% over the previous engine was within the observed variation. The table includes results near and below 1×.
 
-## Changements
+## Changes
 
-- Le premier token choisi par la cible peut servir à retrouver une autre occurrence dans l'index du texte. La suite trouvée suit le même chemin de vérification que les autres propositions. Le compteur `redirected_blocks` indique les vérifications lancées après cette recherche. Les statistiques d'acceptation d'un tel bloc incluent son premier token, déjà confirmé.
-- En greedy, un argmax vectorisé et un transfert suffisent pour récupérer les choix sur la fin du bloc. Le moteur émet le préfixe confirmé et la correction éventuelle, puis ignore les positions suivantes.
-- En échantillonnage, le moteur prépare les distributions ensemble quand le contrôle préalable est réduit et qu'il reste au moins trois positions à vérifier. Chaque tirage reste effectué dans l'ordre, sans avancer le générateur après un rejet.
+- The first token chosen by the target can help find a different occurrence in the text index. The resulting continuation goes through the usual verification path. The `redirected_blocks` counter records blocks verified after this lookup. The acceptance statistics for such a block include the first token, which has already been confirmed.
+- In greedy mode, the engine uses a vectorized argmax and a single transfer to retrieve the choices for the rest of the block. It emits the confirmed prefix and any correction, then ignores later positions.
+- In sampling mode, the engine computes distributions together when it uses the reduced preliminary check and has at least three positions left to verify. It still draws tokens in order and stops advancing the random generator at a rejection.
 
-### Coût de la validation seule
+### Verification cost in isolation
 
-Sur un tenseur MPS de 7 lignes de 16 384 logits aléatoires en FP32, l'argmax par position puis lecture scalaire prend **2,432 ms** en médiane. L'argmax par bloc suivi d'une seule lecture prend **0,324 ms**. Le filtrage et les tirages passent de **13,834 à 10,301 ms** quand seuls les filtres sont regroupés. Ces mesures couvrent les sept positions d'un bloc entièrement accepté, hors passage dans le modèle. Elles proviennent de 24 paires en alternance après trois paires d'échauffement. Les variantes renvoient les mêmes choix pour chaque paire avec la même graine. En génération complète, le filtrage groupé peut calculer des lignes qui seront ignorées après un rejet.
+On an MPS tensor with 7 rows of 16,384 random FP32 logits, taking the argmax and reading one scalar at each position took a median of **2.432 ms**. Taking the argmax for the block and reading the results once took **0.324 ms**. Filtering and sampling went from **13.834 to 10.301 ms** when the filters were batched. These measurements cover the seven positions of a fully accepted block and exclude the model forward pass. They come from 24 alternating pairs after three warmup pairs. Both variants returned the same choices for each pair given the same seed. During full generation, batched filtering can compute rows that are discarded after a rejection.
 
-## Protocole
+## Protocol
 
-- 14 configurations de prompt et de longueur, deux modes et trois graines (0, 1, 42). En greedy, les graines servent de répétitions.
-- Blocs de 8 pour les deux versions spéculatives, température 0,5, top-k 20, top-p 0,95 pour l'échantillonnage. La référence produit un token à la fois avec le même cache.
-- Une génération d'échauffement par méthode, configuration et mode. L'ordre tourne entre les essais. Chargement et échauffement exclus du débit. Recherche, cache, vérification et tirages inclus.
-- La machine exécutait aussi une compilation par moments. Les chronos varient même quand le nombre de passages est identique. Les rapports proches de 1× ne suffisent pas à établir un gain. Les prompts répétitifs restent les plus favorables.
-- Les [données brutes](lookup-blocks-mps-20261127.json) incluent l'ordre des essais, les temps, les suites de tokens et les empreintes du moteur.
+- 14 prompt and output length configurations, two modes, and three seeds (0, 1, and 42). For greedy decoding, the seeds label repetitions.
+- Both speculative versions use blocks of 8. Sampling uses temperature 0.5, top-k 20, and top-p 0.95. The baseline produces one token at a time with the same cache.
+- One warmup generation per method, configuration, and mode. The order rotates across trials. Throughput excludes loading and warmup and includes lookup, cache operations, verification, and sampling.
+- The machine was also running a compilation job at times. Timings vary even when the forward pass count is identical. Ratios close to 1× are inconclusive. Repetitive prompts show the clearest gains.
+- The raw data includes trial order, timings, token sequences, and engine hashes. [Raw results](lookup-blocks-mps-20261127.json)
 
 ```bash
 python scripts/benchmark_lookup_revision.py \

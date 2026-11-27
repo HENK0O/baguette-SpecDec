@@ -1,29 +1,29 @@
-# Développement
+# Development
 
 ## Installation
 
-Depuis la racine du dépôt, dans un environnement virtuel :
+Install the development dependencies from the repository root in a virtual environment.
 
 ```bash
 python -m pip install -r requirements-dev.txt
 ```
 
-Les dépendances d'exécution restent dans `requirements.txt`. Le fichier de développement ajoute une version fixée de Ruff, utilisée aussi par GitHub Actions.
+Runtime dependencies are listed in `requirements.txt`. The development requirements add the pinned version of Ruff that GitHub Actions uses.
 
-## Style Python
+## Python style
 
 ```bash
 ruff check .
 ruff format --check .
 ```
 
-Pour appliquer le formatage :
+Run the formatter to apply changes.
 
 ```bash
 ruff format .
 ```
 
-La configuration est dans [`pyproject.toml`](../pyproject.toml) : Python 3.9, lignes de 100 caractères, imports triés et vérifications des erreurs courantes. Les scripts CLI ajoutent la racine du dépôt au chemin d'import avant de charger `specdec` ; cette exception est déclarée une seule fois dans la configuration.
+The Ruff configuration targets Python 3.9, sets a line length of 100 characters, sorts imports, and checks common errors. CLI scripts add the repository root to the import path before loading `specdec`. The configuration declares that exception in one place. [Ruff configuration](../pyproject.toml)
 
 ## Tests
 
@@ -31,18 +31,18 @@ La configuration est dans [`pyproject.toml`](../pyproject.toml) : Python 3.9, li
 BAGUETTE_SOURCE=../LLM python -m unittest discover -s tests -v
 ```
 
-Les tests n'utilisent pas les gros checkpoints. Les tests du cache construisent une petite architecture depuis le `model.py` de Baguette. Sans ce fichier, cette classe de tests est ignorée ; les autres tests restent disponibles.
+The tests run without large checkpoints. The cache tests build a small model using Baguette's `model.py`. If that file is unavailable, the runner skips the cache test class and runs the other tests.
 
-La [configuration GitHub Actions](../.github/workflows/checks.yml) récupère uniquement `model.py` depuis une révision fixée du dépôt Baguette et exécute les tests sur CPU avec Python 3.11. Elle vérifie aussi le formatage et les imports. Pour changer la version de l'architecture testée, modifier explicitement sa référence dans ce workflow et relancer les tests.
+The workflow checks out only `model.py` from a pinned Baguette revision and runs the tests on CPU with Python 3.11. It also checks formatting and imports. To test a different version of the architecture, update the reference in the workflow and rerun the tests. [GitHub Actions workflow](../.github/workflows/checks.yml)
 
-## Mesures de performance
+## Performance measurements
 
-Les tests vérifient la correction, pas la vitesse. Les benchmarks se lancent séparément sur la machine cible : voir les [commandes d'expérimentation](experiments.md) et l'[index des rapports](../bench_reports/README.md).
+The tests check correctness. Run benchmarks separately on the target hardware. [Experiment commands](experiments.md) · [Benchmark index](../bench_reports/README.md)
 
-Les résultats bruts contiennent une empreinte des sources au moment de la mesure. Un formatage du code modifie cette empreinte ; il ne faut pas remplacer les empreintes historiques ni présenter les anciens chiffres comme un nouveau benchmark.
+The raw results record a hash of the source used for the measurement. Formatting the code changes the hash. Keep historical hashes with their original results and record a new run when measuring a new revision.
 
-## Fichiers locaux
+## Local files
 
-Les environnements virtuels, caches, poids, corpus et sorties dans `results/` sont exclus de Git. Les rapports publiés dans `bench_reports/` conservent les données nécessaires pour vérifier les conclusions. Aucun checkpoint n'est requis pour lire le code ou lancer les tests.
+Git ignores virtual environments, caches, model weights, corpora, and outputs in `results/`. The reports in `bench_reports/` preserve the data needed to check their conclusions. The code and tests are usable without checkpoints.
 
-[Retour au projet](../README.md)
+[Back to the project](../README.md)

@@ -1,21 +1,21 @@
-# Premier brouillon compatible sur Apple MPS
+# First compatible draft on Apple MPS
 
-Mesure du 22 septembre 2026. Les essais bruts sont dans [CSV](nano-distilled-step3000-mps.csv) et [JSON](nano-distilled-step3000-mps.json).
+Measured on September 22, 2026. [Raw CSV results](nano-distilled-step3000-mps.csv) · [Raw JSON results](nano-distilled-step3000-mps.json)
 
-## Modèles et protocole
+## Models and protocol
 
-- Cible : Baguette SFT, 122 710 784 paramètres.
-- Brouillon : preset `nano`, 16 619 136 paramètres, même tokenizer que la cible. Initialisation par un pilote de 50 étapes de pré-entraînement, puis 3 000 étapes de distillation sur 3 072 000 tokens. Le KL de validation du dernier point de contrôle était d'environ 2,44.
-- Matériel : backend Apple MPS ; cache KV activé pour les deux modèles.
-- Échantillonnage : température 0,5, top-k 20, top-p 0,95.
-- Trois prompts en français, trois graines par prompt, 64 tokens maximum, un essai d'échauffement avant les mesures. Deux tailles de bloc : K=2 et K=4.
+- Target model Baguette SFT with 122,710,784 parameters.
+- The `nano` draft has 16,619,136 parameters and uses the same tokenizer as the target. It started with a 50-step pretraining pilot, followed by 3,000 distillation steps on 3,072,000 tokens. The final checkpoint had a validation KL divergence of about 2.44.
+- Apple MPS with the KV cache enabled for both models.
+- Sampling uses temperature 0.5, top-k 20, and top-p 0.95.
+- Three French prompts, three seeds per prompt, up to 64 tokens, and one warmup run before measurement. Block sizes are K=2 and K=4.
 
-| Méthode | Débit médian (tokens/s) | Accélération médiane | Acceptation médiane |
+| Method | Median throughput (tokens/s) | Median speedup | Median acceptance |
 |---|---:|---:|---:|
-| Cible seule | 63,81 | 1,00× | — |
-| SpecDec K=2 | 40,18 | 0,653× | 26,5 % |
-| SpecDec K=4 | 30,91 | 0,536× | 13,3 % |
+| Target only | 63.81 | 1.00× | — |
+| SpecDec K=2 | 40.18 | 0.653× | 26.5 % |
+| SpecDec K=4 | 30.91 | 0.536× | 13.3 % |
 
-Le brouillon est donc **plus lent que la génération cible seule** dans ces essais. Pour K=2, les accélérations individuelles vont de 0,615× à 0,820×. L'acceptation encore faible ne compense pas les passages du brouillon et la vérification. L'écart de validation baisse avec l'entraînement, mais ce point de contrôle ne démontre aucun gain de vitesse.
+**The draft setup was slower than target-only decoding** in these trials. For K=2, individual speed ratios ranged from 0.615× to 0.820×. The acceptance rate was too low to offset the cost of draft forward passes and verification. Validation KL divergence fell during training, and this checkpoint still yielded no speedup.
 
-Ces résultats décrivent cette machine et ce petit jeu de prompts. Un prompt s'est arrêté avant 64 tokens selon la graine ; le CSV donne le nombre exact de tokens pour chaque essai. Les ratios de vitesse sont calculés essai par essai, puis résumés par la médiane. Des mesures sur davantage de prompts, des répétitions et un brouillon mieux entraîné sont nécessaires avant de conclure sur la performance générale.
+These results describe this machine and a small prompt set. One prompt stopped before 64 tokens for some seeds. The CSV records the exact token count for each run. Speed ratios are calculated per trial and summarized by their median. Broader claims about performance would require more prompts, more repetitions, and a better-trained draft.

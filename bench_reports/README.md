@@ -1,18 +1,18 @@
-# Rapports de benchmark
+# Benchmark reports
 
-Les rapports décrivent les mesures réalisées à une date et avec une version précise du moteur. Les données brutes conservent les prompts, les durées et les compteurs utilisés pour les calculs. Les poids restent à l'extérieur du dépôt.
+Each report records the measurement date and the engine version tested. The raw data includes the prompts, timings, and counters behind the results. The model weights are stored outside this repository.
 
-| Rapport | Comparaison | Données |
+| Report | Comparison | Raw data |
 | --- | --- | --- |
-| [Vérification greedy dès le premier token — 27 novembre 2026](greedy-first-match-mps-20261127.md) | Vérification anticipée, ancien moteur et cible seule sur Apple M5 | [Blocs de 8](greedy-first-match-mps-20261127.json), [blocs de 16](greedy-first-match-mps-20261127-k16.json), [échantillonnage](greedy-first-match-mps-20261127-sampling.json) |
-| [Vérification des blocs — 27 novembre 2026](lookup-blocks-mps-20261127.md) | Nouveau moteur, moteur précédent et cible seule sur Apple M5, 84 essais | [JSON](lookup-blocks-mps-20261127.json) |
-| [Lookup adaptatif — 28 octobre 2026](adaptive-lookup-mps-20261028.md) | Moteur adaptatif, ancien lookup et cible seule ; 60 essais MPS | [JSON](adaptive-lookup-mps-20261028.json) |
-| [Premier mode automatique — 28 octobre 2026](lookup-mps-20261028.md) | Lookup, brouillon nano et cible seule ; 42 essais MPS | [JSON](lookup-mps-20261028.json) |
-| [Optimisation du cache — 28 octobre 2026](cached-optimization-20261028.md) | Moteur avec cache avant et après optimisation | [Échantillonnage](cached-optimization-20261028-sampling.json), [greedy](cached-optimization-20261028-greedy.json) |
-| [Brouillon nano distillé](nano-distilled-step3000-mps.md) | Cible seule et brouillon distillé à 3 000 étapes | [JSON](nano-distilled-step3000-mps.json), [CSV](nano-distilled-step3000-mps.csv) |
+| [Greedy verification after the first token, November 27, 2026](greedy-first-match-mps-20261127.md) | Early verification, previous engine, and target only on Apple M5 | [Blocks of 8](greedy-first-match-mps-20261127.json), [blocks of 16](greedy-first-match-mps-20261127-k16.json), [sampling](greedy-first-match-mps-20261127-sampling.json) |
+| [Block verification, November 27, 2026](lookup-blocks-mps-20261127.md) | Updated engine, previous engine, and target only on Apple M5 across 84 trials | [JSON](lookup-blocks-mps-20261127.json) |
+| [Adaptive lookup, October 28, 2026](adaptive-lookup-mps-20261028.md) | Adaptive engine, previous lookup, and target only across 60 MPS trials | [JSON](adaptive-lookup-mps-20261028.json) |
+| [First Automatic mode, October 28, 2026](lookup-mps-20261028.md) | Lookup, nano draft, and target only across 42 MPS trials | [JSON](lookup-mps-20261028.json) |
+| [Cache optimizations, October 28, 2026](cached-optimization-20261028.md) | Cached engine before and after optimization | [Sampling](cached-optimization-20261028-sampling.json), [greedy](cached-optimization-20261028-greedy.json) |
+| [Distilled nano draft](nano-distilled-step3000-mps.md) | Target only and the draft after 3,000 distillation steps | [JSON](nano-distilled-step3000-mps.json), [CSV](nano-distilled-step3000-mps.csv) |
 
-Les essais adaptatifs ont été réalisés avant le nettoyage de présentation du code, sur la révision [`4adf0e6`](https://github.com/HENK0O/baguette-SpecDec/tree/4adf0e6). Les empreintes enregistrées dans les fichiers bruts sont celles des sources mesurées. Le formatage ultérieur ne constitue pas une nouvelle mesure.
+The adaptive lookup trials used revision `4adf0e6`, before the code was reformatted. The hashes in the raw files identify the source actually measured. [Measured revision](https://github.com/HENK0O/baguette-SpecDec/tree/4adf0e6)
 
-Les gains dépendent du prompt, du mode et de la machine. Les textes de ce petit jeu de développement ne représentent pas tous les usages ; les rapports conservent aussi les cas sans gain.
+Performance depends on the prompt, decoding mode, and hardware. These reports use a small development set and include cases that yielded no speedup.
 
-[Retour au projet](../README.md)
+[Back to the project](../README.md)

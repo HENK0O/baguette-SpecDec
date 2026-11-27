@@ -1,10 +1,10 @@
-# Benchmarks et entraînement du brouillon
+# Benchmarks and draft training
 
-Les commandes se lancent depuis la racine du dépôt. Elles supposent que le code et les poids Baguette se trouvent dans `../LLM` ; les chemins peuvent être remplacés par les options correspondantes.
+Run the commands from the repository root. They assume the Baguette source and weights are in `../LLM`. The corresponding flags let you use different paths.
 
-## Comparer les méthodes en ligne de commande
+## Comparing methods from the command line
 
-Tester d'abord la génération classique :
+Start with standard decoding.
 
 ```bash
 python scripts/baseline.py \
@@ -15,7 +15,7 @@ python scripts/baseline.py \
   --max-new-tokens 32 --cache
 ```
 
-Comparer avec le mode automatique, sans checkpoint assistant :
+Compare it with Automatic mode, which uses prompt lookup and needs only the target checkpoint.
 
 ```bash
 python scripts/benchmark.py \
@@ -28,7 +28,7 @@ python scripts/benchmark.py \
   --temperature 0.5 --top-k 20 --top-p 0.95
 ```
 
-Le cache est obligatoire et activé automatiquement pour cette stratégie. Pour retrouver l'expérience avec le brouillon entraîné :
+This strategy requires the cache and enables it automatically. To run the trained draft experiment, use this command.
 
 ```bash
 python scripts/benchmark.py \
@@ -43,34 +43,33 @@ python scripts/benchmark.py \
   --temperature 0.5 --top-k 20 --top-p 0.95 --cache
 ```
 
-La sortie indique notamment le débit en tokens par seconde, le temps avant le premier token, le taux d'acceptation et le rapport de vitesse par rapport à la génération classique. Un rapport supérieur à `1` signifie que la version spéculative est plus rapide.
+The output includes tokens per second, time to first token, acceptance rate, and the throughput ratio relative to standard decoding. A ratio above `1` means speculative decoding is faster.
 
-Pour comparer les deux méthodes en génération déterministe, ajouter `--greedy` à la commande de benchmark. Dans ce mode, les réglages de température, top-k et top-p sont ignorés. Le benchmark vérifie aussi que la sortie spéculative est identique à celle de la cible seule. L'option `--greedy` fonctionne également avec `scripts/experiments.py`.
+Add `--greedy` to run a deterministic comparison. In this mode, the benchmark ignores temperature, top-k, and top-p, and checks whether the speculative output matches the target-only output. The flag also works with `scripts/experiments.py`.
 
-Avec un assistant entraîné, les deux modèles doivent utiliser **exactement le même tokenizer**. Employer le même checkpoint pour la cible et le brouillon peut aider à vérifier le fonctionnement du code, mais ne donne pas une comparaison de vitesse utile.
+A trained draft and the target must use **exactly the same tokenizer**. Using the same checkpoint for both can help check correctness. A speed comparison needs a separate draft that is cheaper to run.
 
+## Nano draft experiments
 
-## Historique du brouillon nano
+The draft has **16.6 million parameters** and was distilled from the **123 million parameter** Baguette target. The Apple MPS trials used the cache, three prompts, three seeds per prompt, and up to 64 new tokens.
 
-Un brouillon `nano` de **16,6 millions de paramètres** a été distillé à partir du modèle cible Baguette de **123 millions de paramètres**. Les essais ont été faits sur Apple MPS avec le cache activé, trois prompts, trois graines par prompt et jusqu'à 64 nouveaux tokens.
-
-| Méthode | Débit médian | Vitesse relative | Tokens proposés acceptés |
+| Method | Median throughput | Relative speed | Proposed tokens accepted |
 | --- | ---: | ---: | ---: |
-| Cible seule | 63,81 tokens/s | 1,00× | — |
-| Spéculatif, blocs de 2 | 40,18 tokens/s | 0,653× | 26,5 % |
-| Spéculatif, blocs de 4 | 30,91 tokens/s | 0,536× | 13,3 % |
+| Target only | 63.81 tokens/s | 1.00× | — |
+| Speculative, blocks of 2 | 40.18 tokens/s | 0.653× | 26.5 % |
+| Speculative, blocks of 4 | 30.91 tokens/s | 0.536× | 13.3 % |
 
-Le petit modèle n'est donc pas encore assez efficace dans cette configuration pour compenser le coût de ses propositions et de leur vérification. Ces chiffres décrivent seulement cette machine et ce jeu de prompts. Les mesures détaillées sont dans le [mini rapport de benchmark](../bench_reports/nano-distilled-step3000-mps.md), avec les résultats bruts en [CSV](../bench_reports/nano-distilled-step3000-mps.csv) et en [JSON](../bench_reports/nano-distilled-step3000-mps.json).
+The cost of drafting and verification outweighed the benefit of the accepted proposals in this setup. The numbers describe this machine and prompt set. [Benchmark report](../bench_reports/nano-distilled-step3000-mps.md) · [CSV results](../bench_reports/nano-distilled-step3000-mps.csv) · [JSON results](../bench_reports/nano-distilled-step3000-mps.json)
 
-### Optimisation du moteur avec cache
+### Cached decoding optimizations
 
-Le moteur évite maintenant un appel au brouillon par bloc, réutilise les masques d'attention et calcule uniquement les logits et les probabilités utiles. Le cache est aussi limité à la longueur de la requête.
+The optimized engine saves one draft forward pass per block, reuses attention masks, and computes only the logits and probabilities it needs. It also sizes the cache for the request.
 
-Sur 18 essais MPS du 28 octobre 2026, le débit spéculatif augmente de **24 à 25 % par rapport à la version précédente**, avec les mêmes tokens générés. Baguette seul est également optimisé et reste plus rapide avec le brouillon actuel. Le [rapport avant/après](../bench_reports/cached-optimization-20261028.md) contient le protocole, les mesures et la commande pour les reproduire. Ces améliorations sont utilisées par le benchmark et l'interface lorsque le cache est activé.
+Across 18 MPS trials on October 28, 2026, speculative throughput improved by **24 to 25% over the previous version** while generating the same tokens. The target-only path also became faster and still outperformed the trained draft setup. Both the benchmark and the interface use these optimizations when the cache is enabled. [Before-and-after report](../bench_reports/cached-optimization-20261028.md)
 
-## Entraîner un brouillon compatible
+## Training a compatible draft
 
-Le corpus Baguette déjà présent dans `../LLM/data/train.bin` utilise un autre tokenizer. Il faut donc recréer un corpus avec celui du modèle cible avant d'entraîner le brouillon :
+The Baguette corpus at `../LLM/data/train.bin` uses a different tokenizer. Rebuild the corpus with the target model's tokenizer before training the draft.
 
 ```bash
 python scripts/prepare_draft_corpus.py \
@@ -80,9 +79,9 @@ python scripts/prepare_draft_corpus.py \
   --output-dir ../LLM/data/draft-123m-tokenizer
 ```
 
-Le dossier de sortie doit être vide. Le corpus réencodé a été supprimé après les essais pour économiser de la place ; cette commande permet de le recréer à partir des textes sources locaux.
+Use an empty output directory. The re-encoded corpus was removed after the experiments to save space. This command recreates it from the local source text.
 
-Pour lancer une distillation :
+Run distillation with this command.
 
 ```bash
 python scripts/distill_draft.py \
@@ -94,10 +93,9 @@ python scripts/distill_draft.py \
   --steps 3000 --batch-size 8 --seq-len 128 --device auto
 ```
 
-Les poids et les données restent dans le dossier local `LLM` et ne sont pas publiés dans ce dépôt. Le fichier [`configs/example.json`](../configs/example.json) donne aussi un exemple de grille pour lancer plusieurs expériences avec `scripts/experiments.py`.
+The weights and data stay in the local `LLM` directory. The example configuration shows how to run an experiment grid with `scripts/experiments.py`. [Example configuration](../configs/example.json)
 
-
-## Reproduire les mesures adaptatives
+## Reproducing the adaptive lookup measurements
 
 ```bash
 python scripts/benchmark_lookup_revision.py \
@@ -108,8 +106,8 @@ python scripts/benchmark_lookup_revision.py \
   --output results/adaptive-recheck.json
 ```
 
-Ce benchmark compare Baguette seul, l'ancien moteur et le moteur courant. La révision historique doit être présente dans l'historique Git. Les mesures enregistrent une empreinte des sources ; un simple formatage du Python change cette empreinte sans constituer une nouvelle mesure de performance.
+This benchmark compares Baguette alone, the old lookup engine, and the current engine. The historical reference must be available in Git. The results record a source hash. Formatting Python changes that hash even when it leaves the algorithm in place.
 
-Les protocoles et données brutes restent accessibles dans l'[index des rapports](../bench_reports/README.md).
+See the full protocols and raw data in the [benchmark index](../bench_reports/README.md).
 
-[Retour au projet](../README.md)
+[Back to the project](../README.md)
